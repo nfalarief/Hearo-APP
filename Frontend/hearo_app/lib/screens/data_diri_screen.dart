@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'package:hearo_app/services/local_auth_service.dart';
+import 'package:hearo_app/services/api_service.dart';
 
 class DataDiriScreen extends StatefulWidget {
   const DataDiriScreen({super.key});
@@ -32,23 +32,23 @@ class _DataDiriScreenState extends State<DataDiriScreen> {
 
   // MEMUAT DATA PENGGUNA
   Future<void> _loadUser() async {
-    final user = await LocalAuthService.getCurrentUser();
+    final result = await ApiService.getMe();
 
     if (!mounted) return;
 
     setState(() {
-      _nameController.text = user?['name'] ?? '';
-      _emailController.text = user?['email'] ?? '';
-      _phoneController.text = user?['phone'] ?? '';
+      if (result.success && result.data != null) {
+        final user = result.data;
+        _nameController.text = user['fullName'] ?? user['username'] ?? '';
+        _emailController.text = user['email'] ?? '';
+        _phoneController.text = user['phone'] ?? '';
 
-      final savedGender = user?['gender'];
-      if (savedGender == 'Laki-Laki' ||
-          savedGender == 'Perempuan') {
-        _gender = savedGender;
+        final savedGender = user['gender'];
+        if (savedGender == 'Laki-Laki' || savedGender == 'Perempuan') {
+          _gender = savedGender;
+        }
+        _birthDate = _parseDate(user['birthDate']);
       }
-
-      _birthDate = _parseDate(user?['birthDate']);
-
       _isLoading = false;
     });
   }
@@ -116,23 +116,29 @@ class _DataDiriScreenState extends State<DataDiriScreen> {
   }
 
   // SIMPAN PERUBAHAN
-  void _saveChanges() {
-    if (_nameController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty) {
+  void _saveChanges() async {
+    if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Nama dan email tidak boleh kosong.',
-          ),
-        ),
+        const SnackBar(content: Text('Nama tidak boleh kosong.')),
       );
       return;
     }
 
+    setState(() => _isLoading = true);
+
+    final result = await ApiService.updateProfile(
+      fullName: _nameController.text.trim(),
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Form berhasil diperbarui. Penyimpanan permanen belum dihubungkan.',
+          result.success
+              ? 'Profil berhasil diperbarui!'
+              : result.errorMessage ?? 'Gagal menyimpan profil.',
         ),
       ),
     );

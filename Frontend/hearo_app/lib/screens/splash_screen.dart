@@ -2,6 +2,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'onboarding_screen.dart';
+import 'home_screen.dart';
+import '../services/api_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -23,14 +25,21 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 6500),
     );
 
-    _controller.addStatusListener((status) {
+    _controller.addStatusListener((status) async {
       if (status == AnimationStatus.completed && mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const OnboardingScreen(),
-          ),
-        );
+        // Cek apakah sudah login
+        final loggedIn = await ApiService.isLoggedIn();
+        if (loggedIn) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const HomeScreen()),
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+          );
+        }
       }
     });
 

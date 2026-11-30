@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'voice_panduan_screen.dart';
+import '../services/api_service.dart';
 
 class VoiceScreen extends StatefulWidget {
   const VoiceScreen({super.key});
@@ -15,8 +16,35 @@ class _VoiceScreenState extends State<VoiceScreen> {
 
   // STATUS MIKROFON
   bool _isListening = true;
-
   String _statusText = "Sedang mendengarkan.....";
+
+  // QUICK PHRASES dari API
+  List<String> _quickPhrases = [];
+  bool _loadingPhrases = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQuickPhrases();
+  }
+
+  // LOAD QUICK PHRASES DARI BACKEND
+  Future<void> _loadQuickPhrases() async {
+    setState(() => _loadingPhrases = true);
+    final result = await ApiService.getQuickPhrases();
+    if (mounted) {
+      setState(() {
+        _loadingPhrases = false;
+        if (result.success && result.data != null) {
+          final list = result.data as List<dynamic>;
+          _quickPhrases = list.map((e) => e['phrase'].toString()).toList();
+        } else {
+          // Fallback ke data statis jika API gagal
+          _quickPhrases = ['Terimakasih', 'Sama-sama', 'Ok', 'Sampai nanti', 'Saya', 'Kamu'];
+        }
+      });
+    }
+  }
 
   void _openPanduan() {
     showDialog(
@@ -367,18 +395,15 @@ Align(
                               const SizedBox(height: 20),
 
                               // FRASE CEPAT
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: [
-                                  _buildChip("Terimakasih"),
-                                  _buildChip("Sama-sama"),
-                                  _buildChip("Ok"),
-                                  _buildChip("Sampai nanti"),
-                                  _buildChip("Saya"),
-                                  _buildChip("Kamu"),
-                                ],
-                              ),
+                              _loadingPhrases
+                                  ? const CircularProgressIndicator(color: Colors.white)
+                                  : Wrap(
+                                      spacing: 10,
+                                      runSpacing: 10,
+                                      children: _quickPhrases
+                                          .map((p) => _buildChip(p))
+                                          .toList(),
+                                    ),
                             ],
                           ),
                         ),

@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -36,26 +37,17 @@ class _ChangePasswordScreenState
           .hasMatch(_newPasswordController.text);
 
   // VALIDASI FORM
-  void _submitPassword() {
-    final currentPassword =
-        _currentPasswordController.text;
+  void _submitPassword() async {
+    final currentPassword = _currentPasswordController.text;
+    final newPassword = _newPasswordController.text;
+    final confirmPassword = _confirmPasswordController.text;
 
-    final newPassword =
-        _newPasswordController.text;
-
-    final confirmPassword =
-        _confirmPasswordController.text;
-
-    if (currentPassword.isEmpty ||
-        newPassword.isEmpty ||
-        confirmPassword.isEmpty) {
+    if (currentPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) {
       _showMessage("Semua kolom kata sandi wajib diisi.");
       return;
     }
 
-    if (!_hasMinLength ||
-        !_hasNumber ||
-        !_hasSpecialCharacter) {
+    if (!_hasMinLength || !_hasNumber || !_hasSpecialCharacter) {
       _showMessage("Kata sandi belum memenuhi persyaratan.");
       return;
     }
@@ -66,15 +58,30 @@ class _ChangePasswordScreenState
     }
 
     if (currentPassword == newPassword) {
-      _showMessage(
-        "Kata sandi baru harus berbeda dari kata sandi saat ini.",
-      );
+      _showMessage("Kata sandi baru harus berbeda dari kata sandi saat ini.");
       return;
     }
 
-    _showMessage(
-      "Validasi berhasil. Penyimpanan kata sandi belum terhubung.",
+    setState(() {});
+    
+    final result = await ApiService.updateProfile(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
     );
+
+    if (!mounted) return;
+
+    _showMessage(
+      result.success
+          ? 'Kata sandi berhasil diperbarui!'
+          : result.errorMessage ?? 'Gagal memperbarui kata sandi.',
+    );
+
+    if (result.success) {
+      _currentPasswordController.clear();
+      _newPasswordController.clear();
+      _confirmPasswordController.clear();
+    }
   }
 
   // PESAN

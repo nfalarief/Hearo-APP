@@ -6,7 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'syarat_screen.dart';
 import 'login_screen.dart';
 import 'success_screen.dart';
-import '../services/local_auth_service.dart';
+import '../services/api_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -81,15 +81,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final success = await LocalAuthService.register(
-        name: identifier,
-        email: identifier,
+      final result = await ApiService.register(
+        usernameOrEmail: identifier,
         password: password,
       );
 
       if (!mounted) return;
 
-      if (success) {
+      if (result.success) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -97,7 +96,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         );
       } else {
-        _showMessage('Username atau email sudah terdaftar.');
+        _showMessage(result.errorMessage ?? 'Username atau email sudah terdaftar.');
       }
     } catch (e) {
       _showMessage('Registrasi gagal. Silakan coba lagi.');

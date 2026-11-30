@@ -5,7 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:hearo_app/screens/login_screen.dart';
 import 'package:hearo_app/screens/data_diri_screen.dart';
 import 'package:hearo_app/screens/syarat_screen.dart';
-import 'package:hearo_app/services/local_auth_service.dart';
+import 'package:hearo_app/services/api_service.dart';
 import 'package:hearo_app/screens/change_password_screen.dart';
 
 class HomeDrawer extends StatefulWidget {
@@ -38,13 +38,18 @@ class _HomeDrawerState extends State<HomeDrawer> {
 
   // MEMUAT DATA PENGGUNA
   Future<void> _loadUser() async {
-    final user = await LocalAuthService.getCurrentUser();
+    final result = await ApiService.getMe();
 
     if (!mounted) return;
 
-    setState(() {
-      userData = user;
-    });
+    if (result.success && result.data != null) {
+      setState(() {
+        userData = {
+          'name': result.data['fullName'] ?? result.data['username'] ?? 'Hearo User',
+          'email': result.data['email'] ?? '',
+        };
+      });
+    }
   }
 
   // MEMBUKA HALAMAN DATA DIRI
@@ -118,7 +123,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     );
 
     if (confirm == true) {
-      await LocalAuthService.logout();
+      await ApiService.logout();
 
       if (!mounted) return;
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'mode_isyarat_screen.dart';
+import '../services/api_service.dart';
 
 class ChatAiScreen extends StatefulWidget {
   const ChatAiScreen({super.key});
@@ -10,6 +11,45 @@ class ChatAiScreen extends StatefulWidget {
 
 class _ChatAiScreenState extends State<ChatAiScreen> {
   final TextEditingController messageController = TextEditingController();
+
+  // Daftar pesan chat
+  List<Map<String, dynamic>> _messages = [];
+  bool _isSending = false;
+  String? _sessionId;
+
+  Future<void> _sendMessage() async {
+    final text = messageController.text.trim();
+    if (text.isEmpty) return;
+
+    messageController.clear();
+    setState(() {
+      _messages.add({'role': 'user', 'content': text});
+      _isSending = true;
+    });
+
+    final result = await ApiService.sendChatMessage(
+      message: text,
+      sessionId: _sessionId,
+    );
+
+    if (mounted) {
+      setState(() {
+        _isSending = false;
+        if (result.success && result.data != null) {
+          _sessionId = result.data['sessionId']?.toString();
+          final aiReply = result.data['reply']?.toString() ??
+              result.data['assistantMessage']?['content']?.toString() ??
+              'Maaf, saya tidak mengerti.';
+          _messages.add({'role': 'assistant', 'content': aiReply});
+        } else {
+          _messages.add({
+            'role': 'assistant',
+            'content': result.errorMessage ?? 'Gagal mendapatkan respons.',
+          });
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +85,7 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 48), 
+                  const SizedBox(width: 48),
                 ],
               ),
             ),
@@ -55,7 +95,7 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
               child: Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: Color.fromARGB(255, 24, 41, 72), 
+                  color: Color.fromARGB(255, 24, 41, 72),
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(35),
                   ),
@@ -63,58 +103,113 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                 child: Column(
                   children: [
                     Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 30, 24, 20),
-                        child: Column(
-                          children: [
-                            const Text(
-                              "Apa yang perlu\nsaya bantu?",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold,
-                                height: 1.2,
+                      child: _messages.isEmpty
+                          ? SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(24, 30, 24, 20),
+                              child: Column(
+                                children: [
+                                  const Text(
+                                    "Apa yang perlu\nsaya bantu?",
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    "Kami menyesuaikan cara komunikasi sesuai kebutuhanmu,\nsilahkan pilih mode.",
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 13,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 30),
+                                  _buildModeCard(
+                                    title: "Mode Isyarat",
+                                    imagePath: "assets/images/mode_isyarat.png",
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const ModeIsyaratScreen(),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 20),
+                                  _buildModeCard(
+                                    title: "Mode Suara & Teks",
+                                    imagePath: "assets/images/mode_suara.png",
+                                    onTap: () {},
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            
-                            const Text(
-                              "Kami menyesuaikan cara komunikasi sesuai kebutuhanmu,\nsilahkan pilih mode.",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 13,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 30),
-
-                            _buildModeCard(
-                              title: "Mode Isyarat",
-                              imagePath: "assets/images/mode_isyarat.png",
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const ModeIsyaratScreen(),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+                              itemCount: _messages.length,
+                              itemBuilder: (context, index) {
+                                final msg = _messages[index];
+                                final isUser = msg['role'] == 'user';
+                                return Align(
+                                  alignment: isUser
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 10),
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          MediaQuery.of(context).size.width * 0.75,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isUser
+                                          ? const Color(0xFF007EDA)
+                                          : Colors.white.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Text(
+                                      msg['content'] ?? '',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                      ),
+                                    ),
                                   ),
                                 );
                               },
                             ),
-                            
-                            const SizedBox(height: 20),
+                    ),
 
-                            _buildModeCard(
-                              title: "Mode Suara & Teks",
-                              imagePath: "assets/images/mode_suara.png",
-                              onTap: () {
-                              },
+                    if (_isSending)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                color: Colors.white54,
+                                strokeWidth: 2,
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Hearo sedang membalas...',
+                              style: TextStyle(color: Colors.white54, fontSize: 12),
                             ),
                           ],
                         ),
                       ),
-                    ),
 
                     Container(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -137,7 +232,8 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                           Expanded(
                             child: Container(
                               height: 50,
-                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(30),
@@ -145,6 +241,7 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                               child: Center(
                                 child: TextField(
                                   controller: messageController,
+                                  onSubmitted: (_) => _sendMessage(),
                                   decoration: const InputDecoration(
                                     hintText: "Type your message",
                                     hintStyle: TextStyle(
@@ -164,7 +261,7 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                             width: 45,
                             height: 45,
                             decoration: const BoxDecoration(
-                              color: Color(0xff8E9CAE),
+                              color: Color(0xFF007EDA),
                               shape: BoxShape.circle,
                             ),
                             child: IconButton(
@@ -173,7 +270,7 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                                 color: Colors.white,
                                 size: 20,
                               ),
-                              onPressed: () {},
+                              onPressed: _isSending ? null : _sendMessage,
                             ),
                           ),
                         ],
@@ -222,11 +319,8 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                     child: Image.asset(
                       imagePath,
                       fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.image_outlined,
-                        size: 60,
-                        color: Colors.grey,
-                      ),
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.image_outlined, size: 60, color: Colors.grey),
                     ),
                   ),
                 ),

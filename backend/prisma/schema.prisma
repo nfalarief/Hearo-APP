@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ---------------------------------------------
+// 1. AUTENTIKASI & PENGGUNA
+// ---------------------------------------------
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum HearingStatus {
+  DEAF
+  HARD_OF_HEARING
+  HEARING
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.VarChar(36)
+  email        String        @unique @db.VarChar(100)
+  username     String        @unique @db.VarChar(50)
+  passwordHash String        @map("password_hash") @db.VarChar(255)
+  fullName     String        @map("full_name") @db.VarChar(100)
+  role         Role          @default(USER)
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  profile        UserProfile?
+  refreshTokens  RefreshToken[]
+  progress       UserProgress[]
+  gameScores     GameScore[]
+  chatSessions   ChatSession[]
+  customGestures CustomGesture[]
+  quickPhrases   QuickPhrase[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id                    String        @id @default(uuid()) @db.VarChar(36)
+  userId                String        @unique @map("user_id") @db.VarChar(36)
+  avatarUrl             String?       @map("avatar_url") @db.VarChar(255)
+  hearingStatus         HearingStatus @default(DEAF) @map("hearing_status")
+  bio                   String?       @db.Text
+  accessibilitySettings Json?         @map("accessibility_settings")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String   @map("user_id") @db.VarChar(36)
+  tokenHash String   @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime @map("expires_at")
+  isRevoked Boolean  @default(false) @map("is_revoked")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ---------------------------------------------
+// 2. HEARO LEARN (EDUKASI & ISYARAT)
+// ---------------------------------------------
+
+model LearningLevel {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  code        String   @unique @db.VarChar(50) // 'beginner', 'intermediate', 'advanced'
+  title       String   @db.VarChar(100)        // 'Beginner'
+  description String?  @db.Text
+  orderIndex  Int      @default(1) @map("order_index")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  categories LearningCategory[]
+
+  @@map("learning_levels")
+}
+
+model LearningCategory {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  levelId    String   @map("level_id") @db.VarChar(36)
+  name       String   @db.VarChar(100) // 'Abjad', 'Angka', 'Percakapan Harian'
+  iconUrl    String?  @map("icon_url") @db.VarChar(255)
+  orderIndex Int      @default(1) @map("order_index")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  level   LearningLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([levelId])
+  @@map("learning_categories")
+}
+
+enum LessonType {
+  STUDY      // Beginner: Belajar materi statis (A-Z, 1-10)
+  QUIZ_WORD  // Intermediate: Tebak arti animasi gerakan isyarat
+  QUIZ_SPO   // Advanced: Susun kalimat S-P-O dari animasi isyarat
+}
+
+model Lesson {
+  id            String      @id @default(uuid()) @db.VarChar(36)
+  categoryId    String      @map("category_id") @db.VarChar(36)
+  lessonType    LessonType  @default(STUDY) @map("lesson_type")
+  title         String      @db.VarChar(150) // 'Huruf A', 'Tebak Isyarat Terima Kasih', 'Kalimat: Saya Makan Nasi'
+  characterCode String?     @map("character_code") @db.VarChar(20) // 'A', '1', null
+  imageUrl      String?     @map("image_url") @db.VarChar(255)
+  animationUrl  String?     @map("animation_url") @db.VarChar(255) // GIF atau video 3D avatar gerakan isyarat
+  howToSign     String?     @map("how_to_sign") @db.Text           // 'Cara Membentuk Isyarat'
+  handPosition  String?     @map("hand_position") @db.Text         // 'Posisi Tangan'
+  tips          String?     @db.Text                               // 'Tips penting'
+  usageExample  String?     @map("usage_example") @db.Text         // 'Contoh penggunaan'
+  
+  // Fitur Kuis (Intermediate & Advanced)
+  questionText   String?    @map("question_text") @db.Text         // Pertanyaan kuis
+  options        Json?                                             // Pilihan ganda untuk Intermediate (misal: ["Makan", "Minum", "Tidur", "Belajar"])
+  correctAnswer  String?    @map("correct_answer") @db.VarChar(200) // Kunci jawaban
+  explanation    String?    @db.Text                               // Penjelasan hasil/arti isyarat
+  
+  // Khusus Advanced (Struktur Kalimat S-P-O)
+  spoSubject     String?    @map("spo_subject") @db.VarChar(50)    // Subjek (misal: "Saya")
+  spoPredicate   String?    @map("spo_predicate") @db.VarChar(50)  // Predikat (misal: "Makan")
+  spoObject      String?    @map("spo_object") @db.VarChar(50)     // Objek (misal: "Nasi")
+  scrambledWords Json?      @map("scrambled_words")                // Kata acak untuk disusun (misal: ["Nasi", "Saya", "Makan"])
+
+  orderIndex    Int         @default(1) @map("order_index")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  category LearningCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  progress UserProgress[]
+
+  @@index([categoryId])
+  @@map("lessons")
+}
+
+model UserProgress {
+  id          String    @id @default(uuid()) @db.VarChar(36)
+  userId      String    @map("user_id") @db.VarChar(36)
+  lessonId    String    @map("lesson_id") @db.VarChar(36)
+  isCompleted Boolean   @default(false) @map("is_completed")
+  score       Int       @default(0)                            // Nilai/skor (100 jika benar)
+  lastAnswer  String?   @map("last_answer") @db.VarChar(255)   // Jawaban terakhir yang dikirim
+  isCorrect   Boolean?  @map("is_correct")                     // Status apakah jawaban benar
+  attempts    Int       @default(0)                            // Jumlah percobaan kuis
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@index([lessonId])
+  @@map("user_progress")
+}
+
+// ---------------------------------------------
+// 3. HEARO VOICE & PRESET QUICK PHRASES
+// ---------------------------------------------
+
+model QuickPhrase {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  userId     String?  @map("user_id") @db.VarChar(36) // Null = Frasa Default Sistem
+  phraseText String   @map("phrase_text") @db.VarChar(200)
+  orderIndex Int      @default(1) @map("order_index")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("quick_phrases")
+}
+
+// ---------------------------------------------
+// 4. NOPLAY GAMES & LEADERBOARD
+// ---------------------------------------------
+
+model Game {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  code        String   @unique @db.VarChar(50) // 'mirror_practice', 'memory_practice'
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  bannerUrl   String?  @map("banner_url") @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  scores GameScore[]
+
+  @@map("games")
+}
+
+model GameScore {
+  id                 String   @id @default(uuid()) @db.VarChar(36)
+  userId             String   @map("user_id") @db.VarChar(36)
+  gameId             String   @map("game_id") @db.VarChar(36)
+  score              Int      @default(0)
+  accuracyPercentage Float    @default(0.0) @map("accuracy_percentage")
+  playedAt           DateTime @default(now()) @map("played_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([gameId])
+  @@map("game_scores")
+}
+
+// ---------------------------------------------
+// 5. CHAT AI ASSISTANT
+// ---------------------------------------------
+
+enum ChatSender {
+  USER
+  ASSISTANT
+}
+
+model ChatSession {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String   @map("user_id") @db.VarChar(36)
+  title     String   @default("Percakapan Baru") @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([userId])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id          String     @id @default(uuid()) @db.VarChar(36)
+  sessionId   String     @map("session_id") @db.VarChar(36)
+  senderRole  ChatSender @map("sender_role")
+  messageText String     @map("message_text") @db.Text
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("chat_messages")
+}
+
+// ---------------------------------------------
+// 6. ADD GESTURE (COMMUNITY DATASET CONTRIBUTION)
+// ---------------------------------------------
+
+enum GestureStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CustomGesture {
+  id          String        @id @default(uuid()) @db.VarChar(36)
+  userId      String        @map("user_id") @db.VarChar(36)
+  gestureName String        @map("gesture_name") @db.VarChar(100)
+  description String?       @db.Text
+  mediaUrl    String        @map("media_url") @db.VarChar(255)
+  status      GestureStatus @default(PENDING)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("custom_gestures")
+}

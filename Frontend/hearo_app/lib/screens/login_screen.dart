@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'register_screen.dart';
 import 'home_screen.dart';
 import 'forgot_password_screen.dart';
-import '../services/local_auth_service.dart';
+import '../services/api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -40,14 +40,14 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final success = await LocalAuthService.login(
-        email: email,
+      final result = await ApiService.login(
+        usernameOrEmail: email,
         password: password,
       );
 
       if (!mounted) return;
 
-      if (success) {
+      if (result.success) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -55,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       } else {
-        _showMessage('Email atau password salah.');
+        _showMessage(result.errorMessage ?? 'Username/email atau password salah.');
       }
     } catch (e) {
       _showMessage('Login gagal. Silakan coba lagi.');
