@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'advanced_quiz_screen.dart';
+import 'learn_screen.dart';
 
 class AdvancedScreen extends StatelessWidget {
   const AdvancedScreen({super.key});
@@ -57,7 +58,7 @@ class AdvancedScreen extends StatelessWidget {
                         children: [
                           /// GAMBAR DAN LINGKARAN
                           SizedBox(
-                            height: 350,
+                            height: 320,
                             child: Stack(
                               alignment: Alignment.bottomCenter,
                               clipBehavior: Clip.none,
@@ -97,93 +98,97 @@ class AdvancedScreen extends StatelessWidget {
                             ),
                           ),
 
-                          /// KARTU INFORMASI
-                          Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 50),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 20,
-                              horizontal: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xff162B45),
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.2),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                /// TULISAN DAN DETAIL NAIK 8 PIXEL
-                                Transform.translate(
-                                  offset: const Offset(0, -8),
-                                  child: Column(
-                                    children: [
-                                      const Text(
-                                        "Advanced",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 5),
-                                      const Text(
-                                        "Uji pemahaman isyaratmu.",
-                                        style: TextStyle(
-                                          color: Color.fromARGB(
-                                            249,
-                                            255,
-                                            255,
-                                            255,
+                          /// KARTU INFORMASI - DINAIKKAN 20 PIXEL
+                          Transform.translate(
+                            offset: const Offset(0, -20),
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 50),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 20,
+                                horizontal: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xff162B45),
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.2),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                children: [
+                                  /// TULISAN DAN DETAIL
+                                  Transform.translate(
+                                    offset: const Offset(0, -8),
+                                    child: Column(
+                                      children: [
+                                        const Text(
+                                          "Advanced",
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
                                           ),
-                                          fontSize: 12,
                                         ),
-                                      ),
-                                      const SizedBox(height: 15),
+                                        const SizedBox(height: 5),
+                                        const Text(
+                                          "Uji pemahaman isyaratmu.",
+                                          style: TextStyle(
+                                            color: Color.fromARGB(
+                                              249,
+                                              255,
+                                              255,
+                                              255,
+                                            ),
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 15),
 
-                                      _buildDetailRow("Jumlah soal", "1"),
-                                      _buildDetailRow("Level", "1"),
-                                      _buildDetailRow("Waktu", "±3 menit"),
-                                    ],
-                                  ),
-                                ),
-
-                                const SizedBox(height: 25),
-
-                                /// KOTAK PROGRESS TETAP
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xff455A7B),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Text(
-                                    "PROGRESS 0%",
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
+                                        _buildDetailRow("Jumlah soal", "1"),
+                                        _buildDetailRow("Level", "1"),
+                                        _buildDetailRow("Waktu", "±3 menit"),
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ],
+
+                                  const SizedBox(height: 25),
+
+                                  /// KOTAK PROGRESS
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xff455A7B),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Text(
+                                      "PROGRESS 0%",
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
 
-                          const SizedBox(height: 25),
+                          const SizedBox(height: 10),
 
                           /// TOMBOL START LEARNING
                           _buildButton(
                             "START LEARNING",
                             const Color(0xff0058BD),
+                            const Color(0xff003F8A),
                             () {
                               Navigator.push(
                                 context,
@@ -195,14 +200,21 @@ class AdvancedScreen extends StatelessWidget {
                             },
                           ),
 
-                          const SizedBox(height: 15),
+                          /// JARAK ANTARA KEDUA TOMBOL
+                          const SizedBox(height: 30),
 
                           /// TOMBOL EXIT
                           _buildButton(
                             "EXIT",
                             const Color(0xffB42318),
+                            const Color(0xff80170F),
                             () {
-                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const LearnScreen(),
+                                ),
+                              );
                             },
                           ),
 
@@ -260,33 +272,62 @@ class AdvancedScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildButton(String text, Color color, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: 55,
-        margin: const EdgeInsets.symmetric(horizontal: 50),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(25),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.4),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+  /// TOMBOL DENGAN EFEK TIMBUL 3D
+  Widget _buildButton(
+    String text,
+    Color color,
+    Color bottomColor,
+    VoidCallback onTap,
+  ) {
+    return SizedBox(
+      width: double.infinity,
+      height: 66,
+      child: Stack(
+        children: [
+          /// LAPISAN BAWAH
+          Positioned(
+            top: 5,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 50),
+              decoration: BoxDecoration(
+                color: bottomColor,
+                borderRadius: BorderRadius.circular(35),
+              ),
             ),
-          ],
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
           ),
-        ),
+
+          /// TOMBOL UTAMA
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 5,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 50),
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: color,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
