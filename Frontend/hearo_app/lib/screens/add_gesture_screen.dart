@@ -1,110 +1,63 @@
-
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
+import 'gesture1_screen.dart';
+import 'gesture2_screen.dart';
+import 'gesture3_screen.dart';
+import 'gesture4_screen.dart';
 
-class AddGestureScreen extends StatefulWidget {
+class AddGestureScreen extends StatelessWidget {
   const AddGestureScreen({super.key});
 
-  @override
-  State<AddGestureScreen> createState() => _AddGestureScreenState();
-}
+  void _openGesturePage(BuildContext context, int index) {
+    switch (index) {
+      case 0:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const Gesture1Screen(),
+          ),
+        );
+        break;
 
-class _AddGestureScreenState extends State<AddGestureScreen> {
-  List<Map<String, dynamic>> _gestures = [];
-  bool _isLoading = true;
+      case 1:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const Gesture2Screen(),
+          ),
+        );
+        break;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadGestures();
-  }
+      case 2:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const Gesture3Screen(),
+          ),
+        );
+        break;
 
-  Future<void> _loadGestures() async {
-    setState(() => _isLoading = true);
-    final result = await ApiService.getGestures();
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-        if (result.success && result.data != null) {
-          _gestures = List<Map<String, dynamic>>.from(result.data as List);
-        } else {
-          // Fallback data statis
-          _gestures = [
-            {'name': 'Kicau Mania'},
-            {'name': 'Atas Bawah Cantik'},
-            {'name': 'Kamu Kepo Sekali'},
-            {'name': 'Putar Badan Dikit'},
-          ];
-        }
-      });
+      case 3:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const Gesture4Screen(),
+          ),
+        );
+        break;
     }
-  }
-
-  void _showAddDialog() {
-    final nameController = TextEditingController();
-    final descController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tambah Gesture Baru'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Nama Gesture',
-                hintText: 'Contoh: Salam Pagi',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: descController,
-              decoration: const InputDecoration(
-                labelText: 'Deskripsi (opsional)',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final name = nameController.text.trim();
-              if (name.isEmpty) return;
-              Navigator.pop(ctx);
-              final result = await ApiService.addGesture(
-                name: name,
-                description: descController.text.trim().isEmpty
-                    ? null
-                    : descController.text.trim(),
-              );
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(result.success
-                        ? 'Gesture berhasil ditambahkan!'
-                        : result.errorMessage ?? 'Gagal menambah gesture.'),
-                  ),
-                );
-                if (result.success) _loadGestures();
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final List<String> gestureList = [
+      "Kicau Mania",
+      "Atas Bawah Cantik",
+      "Kamu Kepo Sekali",
+      "Putar Badan Dikit",
+    ];
+
     return Scaffold(
-      backgroundColor: const Color(0xFF007EDA),
+      backgroundColor: const Color(0xFF0076CC),
       body: SafeArea(
         child: Column(
           children: [
@@ -150,147 +103,129 @@ class _AddGestureScreenState extends State<AddGestureScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 48),
+                  const SizedBox(width: 50),
                 ],
               ),
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 80),
 
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: Colors.white))
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: _gestures.length,
-                      itemBuilder: (context, index) {
-                        final gesture = _gestures[index];
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 16),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 50,
-                                height: 50,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xffD6E9FA),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Image.asset(
-                                    'assets/images/orang.png',
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) =>
-                                        const Icon(Icons.sign_language, size: 30),
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(width: 16),
-
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      gesture['name'] ?? '',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.black87,
-                                      ),
-                                    ),
-                                    if (gesture['description'] != null &&
-                                        gesture['description'].toString().isNotEmpty)
-                                      Text(
-                                        gesture['description'],
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.black54,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-
-                              SizedBox(
-                                height: 36,
-                                child: ElevatedButton.icon(
-                                  onPressed: () {},
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xff0D7DE3),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.play_arrow_outlined,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                  label: const Text(
-                                    "View Video",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                itemCount: gestureList.length,
+                itemBuilder: (context, index) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 18),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
                     ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 60,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            color: const Color(0xffD6E9FA),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset(
+                              'assets/images/orang.png',
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 16),
+
+                        Expanded(
+                          child: Text(
+                            gestureList[index],
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              _openGesturePage(context, index);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xff0D7DE3),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(25),
+                              ),
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.play_arrow_outlined,
+                                  color: Colors.white,
+                                  size: 25,
+                                ),
+                                SizedBox(width: 2),
+                                Text(
+                                  "View Video",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ],
         ),
       ),
 
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButtonLocation:
+       FloatingActionButtonLocation.centerFloat,
       floatingActionButton: Container(
-        height: 70,
-        width: 70,
+        width: 90,
+        height: 90,
         margin: const EdgeInsets.only(bottom: 20),
-        decoration: BoxDecoration(
-          color: const Color(0xff0067B8),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Center(
-          child: GestureDetector(
-            onTap: _showAddDialog,
-            child: Image.asset(
-              'assets/images/add.png',
-              width: 70,
-              height: 70,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 36,
-              ),
-            ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0067B8),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF004A87),
+            blurRadius: 0,
+            spreadRadius: 0,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+        child: Transform.translate(
+          offset: const Offset(0, 4),
+          child: Image.asset(
+            'assets/images/add.png',
+            width: 90,
+            height: 90,
+            fit: BoxFit.contain,
           ),
         ),
       ),
