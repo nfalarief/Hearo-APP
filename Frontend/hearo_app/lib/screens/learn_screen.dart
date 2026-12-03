@@ -31,7 +31,9 @@ class LearnScreen extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: InkWell(
-                        onTap: () => Navigator.pop(context),
+                        onTap: () {
+                           Navigator.popUntil(context, (route) => route.isFirst);
+                        },
                         child: const Icon(
                           Icons.arrow_back,
                           color: Colors.white,
