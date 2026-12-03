@@ -55,7 +55,9 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       } else {
-        _showMessage(result.errorMessage ?? 'Username/email atau password salah.');
+        _showMessage(
+          result.errorMessage ?? 'Username/email atau password salah.',
+        );
       }
     } catch (e) {
       _showMessage('Login gagal. Silakan coba lagi.');
@@ -138,8 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       vertical: 5,
                     ),
                     minimumSize: Size.zero,
-                    tapTargetSize:
-                        MaterialTapTargetSize.shrinkWrap,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: const Text(
                     "Forgot Password?",
@@ -155,36 +156,92 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 40),
 
-              // LOGIN BUTTON
+              // LOGIN BUTTON - EFEK 3D
               SizedBox(
                 width: double.infinity,
-                height: 55,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0067B8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: _isLoading ? null : _login,
-                  child: _isLoading
-                      ? const CircularProgressIndicator(
-                          color: Colors.white,
-                        )
-                      : const Text(
-                          "Login",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                height: 60,
+                child: Stack(
+                  children: [
+                    // LAPISAN BAWAH
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 3,
+                      bottom: 0,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00599F),
+                          borderRadius: BorderRadius.circular(4),
                         ),
+                      ),
+                    ),
+
+                    // TOMBOL UTAMA
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      bottom: 3,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFF0872BD),
+                              Color(0xFF0067B8),
+                            ],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.white.withOpacity(0.13),
+                              blurRadius: 2,
+                              spreadRadius: 0,
+                              offset: const Offset(0, -1),
+                            ),
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.16),
+                              blurRadius: 3,
+                              spreadRadius: 0,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _login,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            disabledBackgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            elevation: 0,
+                            padding: EdgeInsets.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          child: _isLoading
+                              ? const CircularProgressIndicator(
+                                  color: Colors.white,
+                                )
+                              : const Text(
+                                  "Login",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.normal,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 50),
 
               const Center(
                 child: Text(
@@ -232,8 +289,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              const RegisterScreen(),
+                          builder: (context) => const RegisterScreen(),
                         ),
                       );
                     },
@@ -275,7 +331,7 @@ class _LoginScreenState extends State<LoginScreen> {
         hintText: hint,
         prefixIcon: Icon(
           icon,
-          color: Colors.grey,
+          color: const Color(0xFF626262),
         ),
         suffixIcon: isPassword
             ? IconButton(
@@ -283,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   _isPasswordVisible
                       ? Icons.visibility
                       : Icons.visibility_off,
-                  color: Colors.grey,
+                  color: const Color(0xFF626262),
                 ),
                 onPressed: () {
                   setState(() {
