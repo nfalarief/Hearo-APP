@@ -1,0 +1,62 @@
+.speech-page { min-height: 100vh; }
+.speech-main { width: min(1040px, calc(100% - 48px)); margin: 0 auto; padding: 126px 0 36px; }
+.speech-heading { margin: 0 0 26px; }
+.speech-eyebrow { margin: 0 0 7px; color: #8390a3; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+.speech-heading h1 { margin: 0 0 8px; font: 800 clamp(30px, 4vw, 40px)/1.12 "Manrope", "Segoe UI", sans-serif; letter-spacing: -1.5px; }
+.speech-heading > p:last-child { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.speech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.speech-card { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 9px 28px rgba(29,48,79,.05); }
+.speech-card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.speech-icon { width: 38px; height: 38px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 11px; font-size: 16px; }
+.mic-icon { color: #176eab; background: #e8f4fc; }
+.speaker-icon { color: #4765d3; background: #edf1ff; }
+.speech-card-heading .speech-eyebrow { margin-bottom: 4px; font-size: 9px; }
+.speech-card-heading h2 { margin: 0; font: 750 18px/1.25 "Manrope", "Segoe UI", sans-serif; letter-spacing: -.35px; }
+.field-label { display: block; margin: 0 0 7px; color: #546278; font-size: 11px; font-weight: 700; }
+.speech-select { width: 100%; height: 42px; margin-bottom: 17px; padding: 0 12px; border: 1px solid #e3e9f1; border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 12px; outline: none; }
+.speech-select:focus,.speech-textarea:focus { border-color: #9db5f6; box-shadow: 0 0 0 3px rgba(55,103,232,.1); }
+.speech-status { min-height: 36px; display: flex; align-items: center; gap: 9px; margin: 0 0 10px; padding: 8px 10px; border-radius: 9px; color: #69778b; background: #f6f8fb; font-size: 11px; }
+.speech-status-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #a9b4c3; }
+.speech-status.is-listening { color: #137c5e; background: #edf9f4; }
+.speech-status.is-listening .speech-status-dot { background: #19ad7b; box-shadow: 0 0 0 4px #d9f2e8; }
+.speech-status.is-error { color: #a44148; background: #fff1f1; }
+.speech-status.is-error .speech-status-dot { background: #dc6570; }
+.transcript-workspace { overflow: hidden; border: 1px solid #e3e9f1; border-radius: 11px; background: #fcfdff; transition: border-color .15s, box-shadow .15s; }
+.transcript-workspace:focus-within { border-color: #9db5f6; box-shadow: 0 0 0 3px rgba(55,103,232,.1); }
+.transcript-controls { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px 12px 13px; }
+.record-icon-button,.pause-icon-button { width: 46px; height: 46px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #fff; background: #3767e8; box-shadow: 0 4px 12px rgba(55,103,232,.2); cursor: pointer; transition: background .18s, transform .18s, box-shadow .18s; }
+.record-icon-button:hover,.pause-icon-button:hover { transform: translateY(-1px); }
+.record-icon-button:focus-visible,.pause-icon-button:focus-visible { outline: 3px solid rgba(55,103,232,.25); outline-offset: 3px; }
+.record-icon-button svg { width: 22px; height: 22px; }
+.record-icon-button.is-listening { background: #df3f4f; box-shadow: 0 4px 12px rgba(223,63,79,.23); }
+.pause-icon-button { width: 38px; height: 38px; color: #536177; background: #eef2f8; box-shadow: none; }
+.pause-icon-button svg { width: 17px; height: 17px; }
+.pause-icon-button .resume-shape { display: none; }
+.pause-icon-button.is-paused .pause-shape { display: none; }
+.pause-icon-button.is-paused .resume-shape { display: block; }
+.pause-icon-button[hidden] { display: none; }
+.transcript-label-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 1px 0 7px; }
+.transcript-label-row .field-label { margin: 0; }
+.transcript-label-row .text-button { flex: 0 0 auto; }
+.interim-text { min-height: 18px; margin: 0 0 8px; color: #8b97a8; font-size: 11px; font-style: italic; }
+.speech-textarea { width: 100%; display: block; resize: vertical; padding: 12px; border: 1px solid #e3e9f1; border-radius: 11px; color: var(--ink); background: #fcfdff; font: 13px/1.6 "DM Sans", "Segoe UI", sans-serif; outline: none; transition: border-color .15s, box-shadow .15s; }
+.speech-textarea::placeholder { color: #a1abba; }
+.output-textarea { min-height: 120px; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; }
+.output-textarea:focus { border-color: transparent; box-shadow: none; }
+.input-textarea { min-height: 190px; margin-bottom: 20px; }
+.voice-label { margin-top: 1px; }
+.text-label { margin-top: 1px; }
+.speech-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
+.speech-button { min-height: 39px; padding: 0 13px; border: 0; border-radius: 9px; font: 700 11px "DM Sans", "Segoe UI", sans-serif; cursor: pointer; transition: background .15s, transform .15s, opacity .15s; }
+.speech-button:hover:not(:disabled) { transform: translateY(-1px); }
+.speech-button:disabled { opacity: .45; cursor: not-allowed; }
+.primary-button { color: #fff; background: var(--blue); box-shadow: 0 4px 10px rgba(55,103,232,.16); }
+.primary-button:hover:not(:disabled) { background: var(--blue-deep); }
+.secondary-button { border: 1px solid #e3e9f1; color: #536177; background: #fff; }
+.text-button { margin-left: auto; padding: 7px 2px; border: 0; color: #748198; background: transparent; font: 650 10px "DM Sans", "Segoe UI", sans-serif; cursor: pointer; }
+.text-button:hover { color: var(--blue); }
+.speech-note { min-height: 33px; margin: 13px 0 0; color: #909bad; font-size: 10px; line-height: 1.55; }
+.speech-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.separation-note { margin: 17px 0 0; color: #8995a7; font-size: 11px; text-align: center; }
+@media (max-width: 760px) { .speech-grid { grid-template-columns: 1fr; }.speech-card { padding: 18px; }.speech-main { padding-top: 108px; } }
+@media (max-width: 560px) { .speech-main { width: calc(100% - 28px); padding-top: 96px; }.speech-heading { margin-bottom: 19px; }.speech-heading > p:last-child { font-size: 12px; }.speech-card { padding: 16px; }.speech-card-heading { margin-bottom: 18px; }.speech-card-heading h2 { font-size: 16px; }.speech-actions { gap: 6px; }.speech-button { padding: 0 10px; font-size: 10px; } }

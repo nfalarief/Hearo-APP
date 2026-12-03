@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Alat Suara — MyDetection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='speech.css') }}?v=6">
+  </head>
+  <body>
+    <div class="app-shell speech-page">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Kembali ke MyDetection">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>MyDetection<span class="brand-dot">.</span></span>
+        </a>
+        <nav class="system-nav" aria-label="Pilih sistem">
+          <a class="system-link" href="/">Deteksi</a>
+          <a class="system-link system-link-active" href="/speech" aria-current="page">Alat Suara</a>
+        </nav>
+      </header>
+
+      <main class="speech-main">
+        <section class="speech-grid" aria-label="Alat speech to text dan text to speech">
+          <article class="speech-card">
+            <div class="speech-card-heading">
+              <span class="speech-icon mic-icon" aria-hidden="true">●</span>
+              <div><p class="speech-eyebrow">SPEECH TO TEXT</p><h2>Suara menjadi teks</h2></div>
+            </div>
+            <label class="field-label" for="sttLanguage">Bahasa pengenalan</label>
+            <select class="speech-select" id="sttLanguage">
+              <option value="id-ID" selected>Bahasa Indonesia</option>
+              <option value="en-US">English (US)</option>
+            </select>
+            <div class="speech-status" id="sttStatus" role="status"><span class="speech-status-dot"></span><span>Siap menggunakan mikrofon</span></div>
+            <div class="transcript-label-row"><label class="field-label" for="speechOutput">Hasil transkripsi</label><button class="text-button" id="clearTranscript" type="button">Hapus teks</button></div>
+            <div class="transcript-workspace">
+              <textarea class="speech-textarea output-textarea" id="speechOutput" placeholder="Hasil ucapan akan muncul di sini…" spellcheck="false"></textarea>
+              <div class="transcript-controls">
+                <button class="record-icon-button" id="voiceOrb" type="button" aria-label="Mulai merekam" aria-pressed="false" title="Mulai merekam">
+                  <svg class="mic-shape" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="pause-icon-button" id="pauseRecording" type="button" aria-label="Jeda rekaman" title="Jeda rekaman" hidden>
+                  <svg class="pause-shape" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                  <svg class="resume-shape" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9 5.2a1 1 0 0 1 0 1.8l-9 5.2c-.7.4-1.6-.1-1.6-.9V5.8Z"/></svg>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <article class="speech-card">
+            <div class="speech-card-heading">
+              <span class="speech-icon speaker-icon" aria-hidden="true">♫</span>
+              <div><p class="speech-eyebrow">TEXT TO SPEECH</p><h2>Teks menjadi suara</h2></div>
+            </div>
+            <label class="field-label" for="ttsLanguage">Bahasa suara</label>
+            <select class="speech-select" id="ttsLanguage">
+              <option value="id-ID" selected>Bahasa Indonesia</option>
+              <option value="en-US">English (US)</option>
+            </select>
+            <label class="field-label voice-label" for="ttsVoice">Pilihan suara</label>
+            <select class="speech-select" id="ttsVoice"><option value="">Suara bawaan perangkat</option></select>
+            <label class="field-label text-label" for="ttsInput">Teks yang akan dibacakan</label>
+            <textarea class="speech-textarea input-textarea" id="ttsInput" placeholder="Ketik atau tempel teks di sini…"></textarea>
+            <div class="speech-actions">
+              <button class="speech-button primary-button" id="speakText" type="button">Bacakan teks</button>
+              <button class="speech-button secondary-button" id="pauseSpeech" type="button" disabled>Jeda</button>
+              <button class="text-button" id="stopSpeech" type="button">Hentikan</button>
+            </div>
+            <span class="speech-sr-only" id="ttsStatus" role="status" aria-live="polite"></span>
+          </article>
+        </section>
+
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='speech.js') }}?v=6" defer></script>
+  </body>
+</html>

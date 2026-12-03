@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>MyDetection — Deteksi BISINDO</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="MyDetection beranda">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>MyDetection<span class="brand-dot">.</span></span>
+        </a>
+        <nav class="system-nav" aria-label="Pilih sistem">
+          <a class="system-link system-link-active" href="/" aria-current="page">Deteksi</a>
+          <a class="system-link" href="/speech">Alat Suara</a>
+        </nav>
+      </header>
+
+      <main class="main-content" id="beranda">
+        <section class="workspace-grid" id="deteksi" aria-label="Deteksi kamera">
+          <div class="camera-column">
+            <div class="camera-card">
+              <div class="camera-head">
+                <div class="camera-title"><span class="camera-icon" aria-hidden="true">◉</span><div><strong>Kamera langsung</strong><small>Posisikan tangan di dalam bingkai</small></div></div>
+                <span class="camera-state" id="cameraState"><i></i><span>Belum aktif</span></span>
+              </div>
+              <div class="preview-wrap" id="previewWrap">
+                <video id="sourceVideo" autoplay muted playsinline></video>
+                <canvas id="previewCanvas" aria-label="Pratinjau kamera dan kotak deteksi"></canvas>
+                <div class="preview-placeholder" id="previewPlaceholder">
+                  <div class="placeholder-icon" aria-hidden="true"><span></span></div>
+                  <strong>Kamera belum dimulai</strong>
+                  <span>Tekan tombol mulai untuk mengaktifkan kamera</span>
+                </div>
+                <div class="live-indicator" id="liveIndicator"><span></span> LIVE</div>
+                <div class="preview-hint" id="previewHint">Pastikan tangan terlihat jelas</div>
+              </div>
+              <div class="camera-controls">
+                <button class="button button-primary" id="startButton" type="button"><span class="button-play" aria-hidden="true">▶</span> Mulai kamera</button>
+                <button class="button button-stop" id="stopButton" type="button" disabled><span class="button-stop-icon" aria-hidden="true"></span> Hentikan</button>
+                <span class="control-note" id="controlNote">Kamera hanya dipakai selama sesi aktif.</span>
+              </div>
+            </div>
+            <section class="result-card composer-panel" aria-label="Penyusun huruf menjadi teks">
+              <div class="section-heading">
+                <div><p class="eyebrow">PENYUSUN TEKS</p><h2>Susun huruf menjadi teks</h2></div>
+                <span class="composer-status" id="composerStatus">Siap</span>
+              </div>
+              <textarea class="composition-output" id="compositionOutput" aria-label="Teks yang disusun dari isyarat" placeholder="Huruf hasil deteksi akan tersusun di sini…"></textarea>
+              <p class="composition-hint" id="compositionHint">Mulai kamera. Tahan isyarat sampai huruf stabil agar ditambahkan. Gunakan keyboard untuk memberi spasi atau menghapus teks.</p>
+            </section>
+          </div>
+
+          <aside class="results-column">
+            <section class="result-card main-result">
+              <div class="section-heading"><div><p class="eyebrow">HASIL UTAMA</p><h2>Isyarat terdeteksi</h2></div><span class="result-sparkle" aria-hidden="true">✳</span></div>
+              <div class="gesture-result" id="gestureResult">
+                <span class="gesture-label" id="gestureLabel">—</span>
+                <span class="gesture-caption" id="gestureCaption">Menunggu isyarat</span>
+              </div>
+              <div class="confidence-row"><span>Confidence</span><strong id="confidenceValue">—<small>%</small></strong></div>
+              <div class="confidence-track"><span id="confidenceBar"></span></div>
+              <p class="empty-hint" id="gestureHint">Mulai kamera untuk melihat hasil deteksi.</p>
+            </section>
+
+            <section class="result-card object-card">
+              <div class="section-heading"><div><p class="eyebrow">VISI SEKITAR</p><h2>Objek lain</h2></div><span class="object-count" id="objectCount">0</span></div>
+              <div class="object-list" id="objectList"><div class="empty-object">Belum ada objek terdeteksi</div></div>
+            </section>
+
+            <section class="status-card">
+              <div class="status-line"><span class="status-symbol">✓</span><span><strong>Status kamera</strong><small id="statusText">Menunggu izin kamera</small></span><i class="status-led" id="statusLed"></i></div>
+              <div class="status-divider"></div>
+              <div class="status-line"><span class="status-symbol model-symbol">⌘</span><span><strong>Model AI</strong><small id="modelText">Memeriksa model lokal…</small></span><i class="status-led" id="modelLed"></i></div>
+            </section>
+          </aside>
+        </section>
+
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}?v=3" defer></script>
+  </body>
+</html>
