@@ -4,7 +4,7 @@ import 'beginner_screen.dart';
 import 'intermediate_screen.dart';
 import 'learn_panduan_screen.dart';
 import 'Advanced_screen.dart';
-
+import 'home_screen.dart';
 
 class LearnScreen extends StatelessWidget {
   const LearnScreen({super.key});
@@ -31,8 +31,13 @@ class LearnScreen extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: InkWell(
-                        onTap: () {
-                           Navigator.popUntil(context, (route) => route.isFirst);
+                       onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const HomeScreen(),
+                            ),
+                          );
                         },
                         child: const Icon(
                           Icons.arrow_back,

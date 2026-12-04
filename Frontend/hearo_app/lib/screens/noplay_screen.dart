@@ -1,5 +1,9 @@
+
 import 'package:flutter/material.dart';
+import 'home_screen.dart';
 import 'mirror_practice_screen.dart';
+import 'memory_practice_screen.dart';
+import 'noplay_panduan_screen.dart';
 
 class NoPlayScreen extends StatelessWidget {
   const NoPlayScreen({super.key});
@@ -17,33 +21,79 @@ class NoPlayScreen extends StatelessWidget {
                 horizontal: 20,
                 vertical: 20,
               ),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: () {
-                      Navigator.popUntil(
-                        context,
-                        (route) => route.isFirst,
-                      );
-                    },
-                    child: const Icon(
-                      Icons.arrow_back,
-                      color: Colors.white,
-                      size: 34,
+              child: SizedBox(
+                height: 64,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // TOMBOL KEMBALI
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const HomeScreen(),
+                            ),
+                          );
+                        },
+                        child: const Icon(
+                          Icons.arrow_back,
+                          color: Colors.white,
+                          size: 34,
+                        ),
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  const Text(
-                    "NOPlay",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
+
+                    // JUDUL
+                    const Center(
+                      child: Text(
+                        "NOPlay",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  const SizedBox(width: 34),
-                ],
+
+                    // TOMBOL PANDUAN
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: GestureDetector(
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (context) =>
+                                const NoPlayPanduanScreen(),
+                          );
+                        },
+                        child: Container(
+                          width: 70,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.8),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Text(
+                            'Panduan',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 
@@ -79,7 +129,13 @@ class NoPlayScreen extends StatelessWidget {
                       title: "Memory Practice",
                       image: "assets/images/memory.png",
                       onPressed: () {
-                        // Navigasi Memory Practice akan ditambahkan nanti.
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const MemoryPracticeScreen(),
+                          ),
+                        );
                       },
                     ),
 

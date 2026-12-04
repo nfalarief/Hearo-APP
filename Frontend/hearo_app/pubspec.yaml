@@ -36,6 +36,7 @@ dependencies:
   gif_view: ^1.0.3
   video_player: ^2.14.1
   http: ^1.6.0
+  camera: 0.12.2
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
 
