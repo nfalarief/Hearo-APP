@@ -1,41 +1,63 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.venv/
-venv/
-env/
-ENV/
-build/
-dist/
-*.egg-info/
-.eggs/
-
-# Model / dataset binaries
-*.p
-*.pkl
-*.pickle
-*.h5
-*.onnx
-*.pt
-*.pth
-
-# Media / data
-data/
-dataset/
-images/
-!Frontend/assets/images/
-
-# IDEs
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
+# Root .gitignore for Hearo-APP (backend + Flutter frontend)
+# ----------------------------------------------------------
+# General OS files
+.DS_Store
 Thumbs.db
-Desktop.ini
-
-# Node
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+# Environment files
+.env
+.env.*
+# Secret keys / certificates
+*.pem
+# Node.js / Next.js (backend)
 node_modules/
+.pnp
+.pnp.*
+yarn.lock
+package-lock.json
+yarn-error.log
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+coverage/
+.next/
+out/
+build/
+src/generated/prisma/
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+# Flutter (frontend)
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+.pub-cache/
+.buildlog
+.buildlog.
+android/.gradle
+android/app/build/
+ios/Pods/
+ios/Runner.xcworkspace/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/*.xcconfig
+ios/Flutter/Debug.xcconfig
+ios/Flutter/Release.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Flutter/Generated.xcconfig
+web/.dart_tool/
+web/build/
+# IDE / editor files
+.idea/
+.vscode/
+*.iml
+# Misc
+*.pem
+# End of .gitignore

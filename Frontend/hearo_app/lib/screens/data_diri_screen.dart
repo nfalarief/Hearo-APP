@@ -128,6 +128,9 @@ class _DataDiriScreenState extends State<DataDiriScreen> {
 
     final result = await ApiService.updateProfile(
       fullName: _nameController.text.trim(),
+      email: _emailController.text.trim().isEmpty
+          ? null
+          : _emailController.text.trim(),
     );
 
     if (!mounted) return;

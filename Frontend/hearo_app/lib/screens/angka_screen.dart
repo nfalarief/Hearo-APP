@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
 class AngkaScreen extends StatefulWidget {
   const AngkaScreen({super.key});
@@ -11,6 +12,25 @@ class AngkaScreen extends StatefulWidget {
 class _AngkaScreenState extends State<AngkaScreen> {
   final PageController _pageController = PageController();
   int currentIndex = 0;
+  final Set<int> _savedNumbers = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _syncLessonsAndSave(0);
+  }
+
+  Future<void> _syncLessonsAndSave(int index) async {
+    await ApiService.getLessons('beginner');
+    await _saveNumberProgress(index);
+  }
+
+  Future<void> _saveNumberProgress(int index) async {
+    final number = index + 1;
+    if (number < 1 || number > 10 || _savedNumbers.contains(number)) return;
+    _savedNumbers.add(number);
+    await ApiService.submitProgress('lesson-number-$number');
+  }
 
   final List<Map<String, String>> angka = [
     {
@@ -186,6 +206,7 @@ class _AngkaScreenState extends State<AngkaScreen> {
                             setState(() {
                               currentIndex = index;
                             });
+                            _saveNumberProgress(index);
                           },
                           itemBuilder: (context, index) {
                             return _buildAngkaPage(

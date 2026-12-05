@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
+import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { successResponse, errorResponse, handleCors } from "@/lib/response";
 
@@ -14,6 +15,8 @@ const updateProfileSchema = z.object({
   avatarUrl: z.string().url("URL avatar tidak valid").optional().nullable(),
   bio: z.string().max(300, "Bio maksimal 300 karakter").optional().nullable(),
   hearingStatus: z.enum(["DEAF", "HARD_OF_HEARING", "HEARING"]).optional(),
+  currentPassword: z.string().min(1, "Kata sandi saat ini wajib diisi").optional(),
+  newPassword: z.string().min(6, "Kata sandi baru minimal 6 karakter").optional(),
 });
 
 export async function PUT(req: NextRequest) {
@@ -31,7 +34,27 @@ export async function PUT(req: NextRequest) {
       return errorResponse(issues, 422);
     }
 
-    const { fullName, email, avatarUrl, bio, hearingStatus } = validation.data;
+    const { fullName, email, avatarUrl, bio, hearingStatus, currentPassword, newPassword } =
+      validation.data;
+
+    let newPasswordHash: string | undefined;
+    if (newPassword) {
+      if (!currentPassword) {
+        return errorResponse("Kata sandi saat ini wajib diisi untuk mengubah kata sandi.", 422);
+      }
+      const existingUser = await prisma.user.findUnique({
+        where: { id: auth.user.userId },
+      });
+      if (!existingUser) {
+        return errorResponse("Pengguna tidak ditemukan.", 404);
+      }
+      const isCurrentValid = await bcrypt.compare(currentPassword, existingUser.passwordHash);
+      if (!isCurrentValid) {
+        return errorResponse("Kata sandi saat ini salah.", 401);
+      }
+      const salt = await bcrypt.genSalt(10);
+      newPasswordHash = await bcrypt.hash(newPassword, salt);
+    }
 
     // Cek jika email diganti apakah sudah dipakai oleh user lain
     if (email) {
@@ -52,6 +75,7 @@ export async function PUT(req: NextRequest) {
       data: {
         ...(fullName ? { fullName } : {}),
         ...(email ? { email: email.toLowerCase() } : {}),
+        ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}),
         profile: {
           upsert: {
             create: {

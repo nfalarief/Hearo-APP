@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:gif_view/gif_view.dart';
 import 'intermediate_pause_screen.dart';
+import '../services/api_service.dart';
 
 class IntermediateQuiz1Screen extends StatefulWidget {
   const IntermediateQuiz1Screen({super.key});
@@ -26,7 +27,7 @@ class _IntermediateQuiz1ScreenState
     "Selamat Malam",
   ];
 
-  void checkAnswer(int index) {
+  Future<void> checkAnswer(int index) async {
     if (answered) return;
 
     setState(() {
@@ -34,6 +35,16 @@ class _IntermediateQuiz1ScreenState
       answered = true;
       isCorrect = index == correctAnswer;
     });
+
+    final result = await ApiService.submitQuiz(
+      lessonId: 'quiz-intermediate-1',
+      userAnswer: options[index],
+    );
+    if (mounted && result.success && result.data != null) {
+      setState(() {
+        isCorrect = result.data['isCorrect'] == true;
+      });
+    }
   }
 
   void retryAnswer() {

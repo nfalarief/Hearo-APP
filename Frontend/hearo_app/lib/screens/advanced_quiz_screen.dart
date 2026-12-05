@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gif_view/gif_view.dart';
 import 'intermediate_result_screen.dart';
+import '../services/api_service.dart';
 
 class AdvancedQuizScreen extends StatefulWidget {
   const AdvancedQuizScreen({super.key});
@@ -26,7 +27,7 @@ class _AdvancedQuizScreen
     "Memasak nasi ibu",
   ];
 
-  void checkAnswer(int index) {
+  Future<void> checkAnswer(int index) async {
     if (answered) return;
 
     setState(() {
@@ -34,6 +35,16 @@ class _AdvancedQuizScreen
       answered = true;
       isCorrect = index == correctAnswer;
     });
+
+    final result = await ApiService.submitQuiz(
+      lessonId: 'quiz-advanced-1',
+      userAnswer: options[index],
+    );
+    if (mounted && result.success && result.data != null) {
+      setState(() {
+        isCorrect = result.data['isCorrect'] == true;
+      });
+    }
   }
 
   void retryAnswer() {

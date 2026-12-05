@@ -37,7 +37,13 @@ class _VoiceScreenState extends State<VoiceScreen> {
         _loadingPhrases = false;
         if (result.success && result.data != null) {
           final list = result.data as List<dynamic>;
-          _quickPhrases = list.map((e) => e['phrase'].toString()).toList();
+          _quickPhrases = list
+              .map((e) => (e['phraseText'] ?? e['phrase'] ?? '').toString())
+              .where((s) => s.isNotEmpty)
+              .toList();
+          if (_quickPhrases.isEmpty) {
+            _quickPhrases = ['Terimakasih', 'Sama-sama', 'Ok', 'Sampai nanti', 'Saya', 'Kamu'];
+          }
         } else {
           // Fallback ke data statis jika API gagal
           _quickPhrases = ['Terimakasih', 'Sama-sama', 'Ok', 'Sampai nanti', 'Saya', 'Kamu'];

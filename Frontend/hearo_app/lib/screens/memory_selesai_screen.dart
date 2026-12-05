@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 import 'memory_practice_screen.dart';
 import 'memory_hasil_screen.dart';
+import '../services/api_service.dart';
 
-class MemorySelesaiScreen extends StatelessWidget {
+class MemorySelesaiScreen extends StatefulWidget {
   const MemorySelesaiScreen({super.key});
+
+  @override
+  State<MemorySelesaiScreen> createState() => _MemorySelesaiScreenState();
+}
+
+class _MemorySelesaiScreenState extends State<MemorySelesaiScreen> {
+  @override
+  void initState() {
+    super.initState();
+    ApiService.submitScore(
+      gameCode: 'memory_practice',
+      score: 100,
+      accuracyPercentage: 100,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

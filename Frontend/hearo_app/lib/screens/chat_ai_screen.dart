@@ -37,7 +37,8 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
         _isSending = false;
         if (result.success && result.data != null) {
           _sessionId = result.data['sessionId']?.toString();
-          final aiReply = result.data['reply']?.toString() ??
+          final aiReply = result.data['assistantMessage']?['messageText']?.toString() ??
+              result.data['reply']?.toString() ??
               result.data['assistantMessage']?['content']?.toString() ??
               'Maaf, saya tidak mengerti.';
           _messages.add({'role': 'assistant', 'content': aiReply});

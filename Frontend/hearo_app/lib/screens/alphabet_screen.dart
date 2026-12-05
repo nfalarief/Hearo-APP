@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
 class AlphabetScreen extends StatefulWidget {
   const AlphabetScreen({super.key});
@@ -11,6 +12,26 @@ class AlphabetScreen extends StatefulWidget {
 class _AlphabetScreenState extends State<AlphabetScreen> {
   final PageController _pageController = PageController();
   int currentIndex = 0;
+  final Set<String> _savedLetters = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _syncLessonsAndSave(0);
+  }
+
+  Future<void> _syncLessonsAndSave(int index) async {
+    await ApiService.getLessons('beginner');
+    await _saveAlphabetProgress(index);
+  }
+
+  Future<void> _saveAlphabetProgress(int index) async {
+    if (index < 0 || index >= 26) return;
+    final letter = String.fromCharCode(65 + index);
+    if (_savedLetters.contains(letter)) return;
+    _savedLetters.add(letter);
+    await ApiService.submitProgress('lesson-alphabet-$letter');
+  }
 
   final List<Map<String, String>> alphabet = [
     {
@@ -282,6 +303,7 @@ class _AlphabetScreenState extends State<AlphabetScreen> {
                             setState(() {
                               currentIndex = index;
                             });
+                            _saveAlphabetProgress(index);
                           },
                           itemBuilder: (context, index) {
                             return _buildAlphabetPage(

@@ -29,6 +29,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (status == AnimationStatus.completed && mounted) {
         // Cek apakah sudah login
         final loggedIn = await ApiService.isLoggedIn();
+        if (!mounted) return;
         if (loggedIn) {
           Navigator.pushReplacement(
             context,

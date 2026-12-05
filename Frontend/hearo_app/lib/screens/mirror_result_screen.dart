@@ -2,9 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:gif_view/gif_view.dart';
 import 'mirror_practice_screen.dart';
 import 'mirror_score_screen.dart';
+import '../services/api_service.dart';
 
-class MirrorResultScreen extends StatelessWidget {
+class MirrorResultScreen extends StatefulWidget {
   const MirrorResultScreen({super.key});
+
+  @override
+  State<MirrorResultScreen> createState() => _MirrorResultScreenState();
+}
+
+class _MirrorResultScreenState extends State<MirrorResultScreen> {
+  @override
+  void initState() {
+    super.initState();
+    ApiService.submitScore(
+      gameCode: 'mirror_practice',
+      score: 100,
+      accuracyPercentage: 100,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

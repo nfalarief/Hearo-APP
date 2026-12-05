@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ============================================================
 // API SERVICE - Semua komunikasi ke backend Next.js
 // Base URL: http://localhost:3000/api/v1
+// (Untuk HP fisik via USB, jalankan: adb reverse tcp:3000 tcp:3000)
 // ============================================================
 
 class ApiService {
@@ -85,7 +86,6 @@ class ApiService {
           accessToken: data['accessToken'],
           refreshToken: data['refreshToken'],
         );
-        // Simpan juga is_logged_in untuk kompatibilitas
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('is_logged_in', true);
         return ApiResult.success(data);
@@ -93,22 +93,40 @@ class ApiService {
 
       return ApiResult.error(body['message'] ?? 'Login gagal');
     } catch (e) {
-      return ApiResult.error('Tidak dapat terhubung ke server. Pastikan backend berjalan.');
+      return ApiResult.error(
+        'Tidak dapat terhubung ke server. Pastikan backend berjalan.',
+      );
     }
   }
 
-  /// Register akun baru
+  /// Register akun baru (backend mewajibkan email & username)
   static Future<ApiResult> register({
     required String usernameOrEmail,
     required String password,
   }) async {
-    // Tentukan apakah input adalah email atau username
     final bool isEmail = usernameOrEmail.contains('@');
+    final String rawBase = isEmail
+        ? usernameOrEmail.split('@').first
+        : usernameOrEmail;
+
+    // Bersihkan agar sesuai regex backend /^[a-zA-Z0-9_]+$/ (min 3, max 30)
+    String cleanUsername = rawBase.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+    if (cleanUsername.length < 3) {
+      cleanUsername = '${cleanUsername}user';
+    }
+    if (cleanUsername.length > 30) {
+      cleanUsername = cleanUsername.substring(0, 30);
+    }
+
+    final String email = isEmail
+        ? usernameOrEmail.trim()
+        : '${cleanUsername.toLowerCase()}@hearo.app';
+
     final Map<String, dynamic> body = {
+      'email': email,
+      'username': cleanUsername,
       'password': password,
-      if (isEmail) 'email': usernameOrEmail,
-      if (!isEmail) 'username': usernameOrEmail,
-      'fullName': usernameOrEmail.split('@').first,
+      'fullName': rawBase.length >= 2 ? rawBase : cleanUsername,
     };
 
     try {
@@ -120,7 +138,8 @@ class ApiService {
 
       final resBody = jsonDecode(response.body);
 
-      if (response.statusCode == 201 && resBody['success'] == true) {
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          resBody['success'] == true) {
         final data = resBody['data'];
         await saveTokens(
           accessToken: data['accessToken'],
@@ -133,7 +152,9 @@ class ApiService {
 
       return ApiResult.error(resBody['message'] ?? 'Registrasi gagal');
     } catch (e) {
-      return ApiResult.error('Tidak dapat terhubung ke server. Pastikan backend berjalan.');
+      return ApiResult.error(
+        'Tidak dapat terhubung ke server. Pastikan backend berjalan.',
+      );
     }
   }
 
@@ -167,18 +188,23 @@ class ApiService {
   // PROFILE ENDPOINT
   // ============================================================
 
-  /// Update profil (fullName, password baru, dll)
+  /// Update profil (fullName, email, password baru, bio)
   static Future<ApiResult> updateProfile({
     String? fullName,
+    String? email,
+    String? bio,
     String? currentPassword,
     String? newPassword,
   }) async {
     try {
       final headers = await _authHeaders();
-      final Map<String, dynamic> body = {};
-      if (fullName != null) body['fullName'] = fullName;
-      if (currentPassword != null) body['currentPassword'] = currentPassword;
-      if (newPassword != null) body['newPassword'] = newPassword;
+      final Map<String, dynamic> body = {
+        'fullName': ?fullName,
+        'email': ?email,
+        'bio': ?bio,
+        'currentPassword': ?currentPassword,
+        'newPassword': ?newPassword,
+      };
 
       final response = await http.put(
         Uri.parse('$baseUrl/profile'),
@@ -244,14 +270,20 @@ class ApiService {
     }
   }
 
-  /// Simpan progres belajar
-  static Future<ApiResult> submitProgress(int lessonId) async {
+  /// Simpan progres belajar (lessonId berupa String, misal "lesson-alphabet-A")
+  static Future<ApiResult> submitProgress(
+    String lessonId, {
+    bool isCompleted = true,
+  }) async {
     try {
       final headers = await _authHeaders();
       final response = await http.post(
         Uri.parse('$baseUrl/learn/progress'),
         headers: headers,
-        body: jsonEncode({'lessonId': lessonId}),
+        body: jsonEncode({
+          'lessonId': lessonId,
+          'isCompleted': isCompleted,
+        }),
       );
 
       final body = jsonDecode(response.body);
@@ -266,9 +298,30 @@ class ApiService {
     }
   }
 
+  /// Ambil statistik progres belajar
+  static Future<ApiResult> getProgress() async {
+    try {
+      final headers = await _authHeaders();
+      final response = await http.get(
+        Uri.parse('$baseUrl/learn/progress'),
+        headers: headers,
+      );
+
+      final body = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResult.success(body['data']);
+      }
+
+      return ApiResult.error(body['message'] ?? 'Gagal mengambil progres');
+    } catch (e) {
+      return ApiResult.error('Tidak dapat terhubung ke server.');
+    }
+  }
+
   /// Submit jawaban kuis (Intermediate QUIZ_WORD / Advanced QUIZ_SPO)
   static Future<ApiResult> submitQuiz({
-    required int lessonId,
+    required String lessonId,
     required String userAnswer,
   }) async {
     try {
@@ -320,18 +373,19 @@ class ApiService {
   }
 
   /// Tambah quick phrase baru
-  static Future<ApiResult> addQuickPhrase(String phrase) async {
+  static Future<ApiResult> addQuickPhrase(String phraseText) async {
     try {
       final headers = await _authHeaders();
       final response = await http.post(
         Uri.parse('$baseUrl/voice/quick-phrases'),
         headers: headers,
-        body: jsonEncode({'phrase': phrase}),
+        body: jsonEncode({'phraseText': phraseText}),
       );
 
       final body = jsonDecode(response.body);
 
-      if (response.statusCode == 201 && body['success'] == true) {
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          body['success'] == true) {
         return ApiResult.success(body['data']);
       }
 
@@ -345,12 +399,15 @@ class ApiService {
   // GAMES ENDPOINTS
   // ============================================================
 
-  /// Ambil daftar game
-  static Future<ApiResult> getGames() async {
+  /// Ambil daftar game & leaderboard
+  static Future<ApiResult> getGames({String? gameCode}) async {
     try {
       final headers = await _authHeaders();
+      final url = gameCode != null
+          ? '$baseUrl/games?gameCode=$gameCode'
+          : '$baseUrl/games';
       final response = await http.get(
-        Uri.parse('$baseUrl/games'),
+        Uri.parse(url),
         headers: headers,
       );
 
@@ -366,11 +423,11 @@ class ApiService {
     }
   }
 
-  /// Submit skor game
+  /// Submit skor game (gameCode: "mirror_practice" / "memory_practice")
   static Future<ApiResult> submitScore({
     required String gameCode,
     required int score,
-    double accuracy = 0,
+    double accuracyPercentage = 0,
   }) async {
     try {
       final headers = await _authHeaders();
@@ -380,13 +437,14 @@ class ApiService {
         body: jsonEncode({
           'gameCode': gameCode,
           'score': score,
-          'accuracy': accuracy,
+          'accuracyPercentage': accuracyPercentage,
         }),
       );
 
       final body = jsonDecode(response.body);
 
-      if (response.statusCode == 200 && body['success'] == true) {
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          body['success'] == true) {
         return ApiResult.success(body['data']);
       }
 
@@ -400,7 +458,7 @@ class ApiService {
   // GESTURE ENDPOINTS
   // ============================================================
 
-  /// Ambil daftar gestures
+  /// Ambil daftar gestures user yang login
   static Future<ApiResult> getGestures() async {
     try {
       final headers = await _authHeaders();
@@ -421,11 +479,11 @@ class ApiService {
     }
   }
 
-  /// Tambah gesture baru
+  /// Tambah gesture baru (backend mewajibkan gestureName & mediaUrl)
   static Future<ApiResult> addGesture({
-    required String name,
+    required String gestureName,
     String? description,
-    String? mediaUrl,
+    String mediaUrl = 'assets/images/orang.png',
   }) async {
     try {
       final headers = await _authHeaders();
@@ -433,15 +491,18 @@ class ApiService {
         Uri.parse('$baseUrl/gestures'),
         headers: headers,
         body: jsonEncode({
-          'name': name,
-          if (description != null) 'description': description,
-          if (mediaUrl != null) 'mediaUrl': mediaUrl,
+          'gestureName': gestureName,
+          'description': ?description,
+          'mediaUrl': mediaUrl.trim().isEmpty
+              ? 'assets/images/orang.png'
+              : mediaUrl.trim(),
         }),
       );
 
       final body = jsonDecode(response.body);
 
-      if (response.statusCode == 201 && body['success'] == true) {
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          body['success'] == true) {
         return ApiResult.success(body['data']);
       }
 
@@ -467,7 +528,7 @@ class ApiService {
         headers: headers,
         body: jsonEncode({
           'message': message,
-          if (sessionId != null) 'sessionId': sessionId,
+          'sessionId': ?sessionId,
         }),
       );
 
@@ -484,11 +545,14 @@ class ApiService {
   }
 
   /// Ambil riwayat chat
-  static Future<ApiResult> getChatHistory() async {
+  static Future<ApiResult> getChatHistory({String? sessionId}) async {
     try {
       final headers = await _authHeaders();
+      final url = sessionId != null
+          ? '$baseUrl/chat?sessionId=$sessionId'
+          : '$baseUrl/chat';
       final response = await http.get(
-        Uri.parse('$baseUrl/chat'),
+        Uri.parse(url),
         headers: headers,
       );
 
