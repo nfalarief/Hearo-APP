@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.env.*
+vendor
+node_modules
+storage
+bootstrap/cache/*.php
+*.log
+*.sql
+.DS_Store
+.phpunit.result.cache
+tests

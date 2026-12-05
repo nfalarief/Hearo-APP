@@ -1,0 +1,18 @@
+$kind: http-request
+name: ""
+url: http://127.0.0.1:8000/api/orang-tua/register
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+        "nama": "Budi",
+        "no_telepon": "08123456789",
+        "email": "budi@gmail.com",
+        "password": "password123",
+        "nisn_siswa": "1234567890",
+        "nama_siswa": "Agus"
+    }
+order: 1000
