@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'mode_isyarat_screen.dart';
 import '../services/api_service.dart';
@@ -13,13 +14,12 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
   final TextEditingController messageController = TextEditingController();
 
   // Daftar pesan chat
-  List<Map<String, dynamic>> _messages = [];
+  final List<Map<String, dynamic>> _messages = [];
   bool _isSending = false;
-  String? _sessionId;
 
   Future<void> _sendMessage() async {
     final text = messageController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isSending) return;
 
     messageController.clear();
     setState(() {
@@ -27,21 +27,28 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
       _isSending = true;
     });
 
-    final result = await ApiService.sendChatMessage(
-      message: text,
-      sessionId: _sessionId,
-    );
+    final payload = _messages
+        .map((m) => {
+              'role': (m['role'] ?? 'user').toString(),
+              'content': (m['content'] ?? '').toString(),
+            })
+        .where((m) => m['content']!.isNotEmpty)
+        .toList();
+
+    final result = await ApiService.sendChatbotMessage(payload);
 
     if (mounted) {
       setState(() {
         _isSending = false;
         if (result.success && result.data != null) {
-          _sessionId = result.data['sessionId']?.toString();
-          final aiReply = result.data['assistantMessage']?['messageText']?.toString() ??
-              result.data['reply']?.toString() ??
-              result.data['assistantMessage']?['content']?.toString() ??
-              'Maaf, saya tidak mengerti.';
-          _messages.add({'role': 'assistant', 'content': aiReply});
+          final aiReply =
+              result.data['reply']?.toString() ?? 'Maaf, saya tidak mengerti.';
+          final imageUrl = result.data['image_url']?.toString();
+          _messages.add({
+            'role': 'assistant',
+            'content': aiReply,
+            if (imageUrl != null && imageUrl.isNotEmpty) 'image_url': imageUrl,
+          });
         } else {
           _messages.add({
             'role': 'assistant',
@@ -176,12 +183,39 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
                                           : Colors.white.withOpacity(0.15),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
-                                    child: Text(
-                                      msg['content'] ?? '',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14,
-                                      ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (msg['image_url'] != null &&
+                                            msg['image_url']
+                                                .toString()
+                                                .contains('base64,'))
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                bottom: 8),
+                                            child: ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              child: Image.memory(
+                                                base64Decode(
+                                                  msg['image_url']
+                                                      .toString()
+                                                      .split('base64,')
+                                                      .last,
+                                                ),
+                                                fit: BoxFit.cover,
+                                              ),
+                                            ),
+                                          ),
+                                        Text(
+                                          msg['content'] ?? '',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 );

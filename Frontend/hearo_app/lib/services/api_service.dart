@@ -10,6 +10,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   static const String baseUrl = 'http://localhost:3000/api/v1';
+  // URL layanan AI BISINDO Flask (untuk HP fisik via USB, jalankan: adb reverse tcp:5000 tcp:5000)
+  static const String aiBaseUrl = 'http://localhost:5000';
+  // URL layanan MyChatBot FastAPI (untuk HP fisik via USB, jalankan: adb reverse tcp:8000 tcp:8000)
+  static const String chatbotBaseUrl = 'http://localhost:8000';
 
   // ---- KEY PENYIMPANAN TOKEN ----
   static const String _accessTokenKey = 'access_token';
@@ -565,6 +569,74 @@ class ApiService {
       return ApiResult.error(body['message'] ?? 'Gagal mengambil riwayat chat');
     } catch (e) {
       return ApiResult.error('Tidak dapat terhubung ke server.');
+    }
+  }
+
+  // ============================================================
+  // 7. BISINDO AI DETECTION (Flask :5000)
+  // ============================================================
+
+  /// Kirim frame kamera (JPEG/PNG) ke bisindo-service POST /api/detect
+  static Future<ApiResult> detectSign(List<int> imageBytes) async {
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$aiBaseUrl/api/detect'),
+      );
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'frame',
+          imageBytes,
+          filename: 'frame.jpg',
+        ),
+      );
+
+      final streamedResponse = await request.send().timeout(
+        const Duration(seconds: 15),
+      );
+      final response = await http.Response.fromStream(streamedResponse);
+      final body = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return ApiResult.success(body);
+      }
+
+      return ApiResult.error(body['error'] ?? 'Gagal mendeteksi isyarat');
+    } catch (e) {
+      return ApiResult.error('Tidak dapat terhubung ke server AI BISINDO.');
+    }
+  }
+
+  // ============================================================
+  // 8. MYCHATBOT AI (FastAPI :8000)
+  // ============================================================
+
+  /// Kirim riwayat chat ke MyChatBot POST /api/chat
+  static Future<ApiResult> sendChatbotMessage(
+    List<Map<String, String>> messages,
+  ) async {
+    try {
+      final trimmed = messages.length > 30
+          ? messages.sublist(messages.length - 30)
+          : messages;
+
+      final response = await http
+          .post(
+            Uri.parse('$chatbotBaseUrl/api/chat'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'messages': trimmed}),
+          )
+          .timeout(const Duration(seconds: 60));
+
+      final body = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return ApiResult.success(body);
+      }
+
+      return ApiResult.error(body['detail'] ?? 'Gagal menghubungi MyChatBot');
+    } catch (e) {
+      return ApiResult.error('Tidak dapat terhubung ke server MyChatBot.');
     }
   }
 }

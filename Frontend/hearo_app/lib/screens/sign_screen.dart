@@ -1,5 +1,7 @@
 
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import 'speach_screen.dart';
 import 'panduan_screen.dart';
 
@@ -10,24 +12,183 @@ class SignScreen extends StatefulWidget {
   State<SignScreen> createState() => _SignScreenState();
 }
 
-class _SignScreenState extends State<SignScreen> {
+class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
   bool isSignToSpeech = true;
   bool showSignResult = false;
+  bool isDetecting = false;
+  String? detectedText;
+  String? errorMessage;
+
+  List<CameraDescription> _cameras = [];
+  int _selectedCameraIndex = 0;
+  CameraController? _cameraController;
+  bool _isCameraReady = false;
+  String? _cameraError;
 
   static const String cameraImage =
       'assets/images/signtospeach.png';
 
-  // SIMULASI PROSES TERJEMAHAN
-  void _startTranslation() {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initCamera();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) {
+      if (state == AppLifecycleState.resumed) {
+        _initCamera();
+      }
+      return;
+    }
+
+    if (state == AppLifecycleState.inactive) {
+      _isCameraReady = false;
+      controller.dispose();
+      _cameraController = null;
+    } else if (state == AppLifecycleState.resumed) {
+      _initCamera();
+    }
+  }
+
+  Future<void> _initCamera() async {
+    try {
+      _cameras = await availableCameras();
+      if (_cameras.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _cameraError = 'Kamera tidak ditemukan di perangkat.';
+        });
+        return;
+      }
+      if (_selectedCameraIndex >= _cameras.length) {
+        _selectedCameraIndex = 0;
+      }
+      await _startCamera(_cameras[_selectedCameraIndex]);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cameraError = 'Izin kamera ditolak atau kamera sedang dipakai.';
+      });
+    }
+  }
+
+  Future<void> _startCamera(CameraDescription camera) async {
+    final previous = _cameraController;
+    _cameraController = null;
+    if (previous != null) {
+      await previous.dispose();
+    }
+
+    final controller = CameraController(
+      camera,
+      ResolutionPreset.medium,
+      enableAudio: false,
+    );
+    _cameraController = controller;
+
+    try {
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _isCameraReady = true;
+        _cameraError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isCameraReady = false;
+        _cameraError = 'Tidak dapat membuka kamera: $e';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cameraController?.dispose();
+    super.dispose();
+  }
+
+  // AMBIL FRAME KAMERA & KIRIM KE BISINDO AI
+  Future<void> _startTranslation() async {
+    if (isDetecting) return;
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) {
+      setState(() {
+        showSignResult = true;
+        errorMessage = 'Kamera belum siap.';
+        detectedText = null;
+      });
+      return;
+    }
+
     setState(() {
+      isDetecting = true;
       showSignResult = true;
+      errorMessage = null;
     });
+
+    try {
+      final file = await controller.takePicture();
+      final bytes = await file.readAsBytes();
+      final result = await ApiService.detectSign(bytes);
+
+      if (!mounted) return;
+      if (result.success) {
+        final detections = (result.data['detections'] as List?) ?? [];
+        final bisindoOnly = detections
+            .where((d) => d['kind'] == 'bisindo')
+            .toList();
+        final chosen = bisindoOnly.isNotEmpty ? bisindoOnly : detections;
+
+        if (chosen.isEmpty) {
+          setState(() {
+            detectedText = 'Tidak ada isyarat terdeteksi';
+            isDetecting = false;
+          });
+        } else {
+          final summary = chosen.map((d) {
+            final label = d['label'];
+            final conf = ((d['confidence'] as num) * 100).toStringAsFixed(0);
+            return '$label ($conf%)';
+          }).join(', ');
+          setState(() {
+            detectedText = summary;
+            isDetecting = false;
+          });
+        }
+      } else {
+        setState(() {
+          errorMessage = result.errorMessage;
+          detectedText = null;
+          isDetecting = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = 'Gagal mengambil gambar kamera.';
+        detectedText = null;
+        isDetecting = false;
+      });
+    }
   }
 
   // FLIP CAMERA
-  void _flipCamera() {
-    // Fungsi pergantian kamera depan dan belakang
-    // akan dihubungkan saat integrasi kamera perangkat.
+  Future<void> _flipCamera() async {
+    if (_cameras.length < 2) return;
+    _selectedCameraIndex = (_selectedCameraIndex + 1) % _cameras.length;
+    setState(() {
+      _isCameraReady = false;
+    });
+    await _startCamera(_cameras[_selectedCameraIndex]);
   }
 
   // BUKA PANDUAN
@@ -256,10 +417,69 @@ class _SignScreenState extends State<SignScreen> {
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                Image.asset(
-                                  cameraImage,
-                                  fit: BoxFit.cover,
-                                ),
+                                if (_isCameraReady &&
+                                    _cameraController != null &&
+                                    _cameraController!.value.isInitialized)
+                                  ClipRect(
+                                    child: FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox(
+                                        width: _cameraController!
+                                                .value.previewSize?.height ??
+                                            imageWidth,
+                                        height: _cameraController!
+                                                .value.previewSize?.width ??
+                                            imageWidth,
+                                        child: CameraPreview(
+                                            _cameraController!),
+                                      ),
+                                    ),
+                                  )
+                                else if (_cameraError != null)
+                                  Container(
+                                    color: Colors.black87,
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.videocam_off,
+                                          color: Colors.white70,
+                                          size: 40,
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          _cameraError!,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        ElevatedButton(
+                                          onPressed: _initCamera,
+                                          child: const Text('Coba Lagi'),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.asset(
+                                        cameraImage,
+                                        fit: BoxFit.cover,
+                                      ),
+                                      const Center(
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
 
                                 // FRAME FOKUS KUNING
                                 CustomPaint(
@@ -473,12 +693,19 @@ class _SignScreenState extends State<SignScreen> {
 
   // TAMPILAN HASIL TERJEMAHAN
   Widget _buildTranslationResult() {
+    final statusLabel = isDetecting
+        ? 'Mendeteksi gerakan isyarat...'
+        : (errorMessage != null ? 'Terjadi kendala' : 'Hasil deteksi AI:');
+    final resultText = isDetecting
+        ? 'Memproses frame...'
+        : (errorMessage ?? 'Sign result: "${detectedText ?? '-'}"');
+
     return Column(
       key: const ValueKey('translation_result'),
       children: [
-        const Text(
-          'Translating into text...',
-          style: TextStyle(
+        Text(
+          statusLabel,
+          style: const TextStyle(
             color: Color(0xFF555555),
             fontSize: 10,
             fontWeight: FontWeight.w500,
@@ -498,7 +725,9 @@ class _SignScreenState extends State<SignScreen> {
             vertical: 8,
           ),
           decoration: BoxDecoration(
-            color: const Color(0xFF0067B8),
+            color: errorMessage != null
+                ? const Color(0xFFC62828)
+                : const Color(0xFF0067B8),
             borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
@@ -508,10 +737,10 @@ class _SignScreenState extends State<SignScreen> {
               ),
             ],
           ),
-          child: const Text(
-            'Sign result: "How are you today?"',
+          child: Text(
+            resultText,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 11,
               fontWeight: FontWeight.bold,
