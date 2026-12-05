@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>Kelvin AI Chatbot</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="chat">
+      <header>
+        <h1>Kelvin AI Chatbot</h1>
+        <p>Asisten AI sederhana · Riwayat hanya tersimpan selama halaman terbuka</p>
+      </header>
+      <section id="messages" aria-live="polite" aria-label="Percakapan">
+        <div class="message assistant">Halo! Ada yang bisa saya bantu?</div>
+      </section>
+      <p class="notice">Jawaban dibuat oleh AI dan mungkin perlu diperiksa kembali.</p>
+      <form id="chat-form">
+        <textarea id="prompt" rows="1" placeholder="Tulis pesan atau /gambar <deskripsi>..." aria-label="Tulis pesan" required></textarea>
+        <button id="send" type="submit">Kirim</button>
+      </form>
+    </main>
+    <script>
+      const form = document.querySelector("#chat-form");
+      const input = document.querySelector("#prompt");
+      const send = document.querySelector("#send");
+      const messagesEl = document.querySelector("#messages");
+      const history = [];
+
+      function addMessage(role, content) {
+        const message = document.createElement("div");
+        message.className = `message ${role}`;
+        message.textContent = content;
+        messagesEl.append(message);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        return message;
+      }
+
+      input.addEventListener("input", () => {
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const content = input.value.trim();
+        if (!content || send.disabled) return;
+
+        history.push({ role: "user", content });
+        addMessage("user", content);
+        input.value = "";
+        input.style.height = "auto";
+        send.disabled = true;
+        send.textContent = "...";
+        const pending = addMessage("assistant", "Sedang berpikir...");
+
+        try {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages: history }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || "Permintaan gagal.");
+          pending.textContent = data.reply;
+          if (data.image_url) {
+            const img = document.createElement("img");
+            img.src = data.image_url;
+            img.alt = "Gambar dari AI";
+            pending.append(img);
+          }
+          history.push({ role: "assistant", content: data.reply });
+        } catch (error) {
+          pending.textContent = `Maaf, terjadi kendala: ${error.message}`;
+          history.pop();
+        } finally {
+          send.disabled = false;
+          send.textContent = "Kirim";
+          input.focus();
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+      });
+    </script>
+  </body>
+</html>
