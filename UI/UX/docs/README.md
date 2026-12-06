@@ -1,4 +1,4 @@
-# Hearo AI — Documentation yuda ganteng
+# Hearo AI — Documentation 
 
 This directory contains supporting documentation for **Hearo AI**, an AI-driven mobile application designed to improve communication accessibility for Deaf and hard-of-hearing individuals.
 
