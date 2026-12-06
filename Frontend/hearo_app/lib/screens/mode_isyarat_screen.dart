@@ -121,7 +121,7 @@ class _ModeIsyaratScreenState extends State<ModeIsyaratScreen> {
               child: Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: Color(0xff102347), 
+                  color: Color(0xff102A43), 
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(35),
                   ),

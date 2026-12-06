@@ -282,9 +282,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _nav(Icons.keyboard_alt, "Keyboard"),
-                        _nav(Icons.smart_toy, "Chat AI"),
-                        _nav(Icons.bookmark_add, "Add Gesture"),
+                        _nav("assets/images/keyboard.png", "Keyboard"),
+                        _nav("assets/images/chat_ai.png", "Chat AI"),
+                        _nav("assets/images/add_gesture.png", "Add Gesture"),
                       ],
                     ),
 
@@ -489,52 +489,53 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // BOTTOM NAVIGATION
-  Widget _nav(IconData icon, String title) {
-    return InkWell(
-      onTap: () {
-        if (title == "Keyboard") {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const KeyboardScreen(),
-            ),
-          );
-        } else if (title == "Chat AI") {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const ChatAiScreen(),
-            ),
-          );
-        } else if (title == "Add Gesture") {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const AddGestureScreen(),
-            ),
-          );
-        }
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        width: 90,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
+Widget _nav(String image, String title) {
+  return InkWell(
+    onTap: () {
+      if (title == "Keyboard") {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const KeyboardScreen(),
+          ),
+        );
+      } else if (title == "Chat AI") {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const ChatAiScreen(),
+          ),
+        );
+      } else if (title == "Add Gesture") {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const AddGestureScreen(),
+          ),
+        );
+      }
+    },
+    borderRadius: BorderRadius.circular(20),
+    child: SizedBox(
+      width: 90,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Image.asset(
+            image,
+            width: 55,
+            height: 55,
+            fit: BoxFit.contain,
+          ),
+
+          const SizedBox(height: 2),
+
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
               color: Colors.white,
-              size: 55,
-            ),
-
-            const SizedBox(height: 2),
-
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: Colors.white,
               ),
             ),
           ],
