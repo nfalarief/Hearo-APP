@@ -10,8 +10,8 @@ Dokumen ini menjelaskan alur lengkap menjalankan seluruh komponen **Hearo AI** d
 | :--- | :--- | :--- | :--- |
 | Database | — | MySQL (Laragon / XAMPP) | `3306` |
 | Backend API | `mobile/backend/` | Next.js + Prisma + JWT | `3000` |
-| AI Deteksi Isyarat | `mobile/bisindo-service/` | Python Flask + YOLOv8 | `5000` |
-| AI Chatbot | `mobile/MyChatBot/` | Python FastAPI + OpenAI | `8000` |
+| AI Deteksi Isyarat | `mobile/Artifical Intellegence/bisindo-service/` | Python Flask + YOLOv8 | `5000` |
+| AI Chatbot | `mobile/Artifical Intellegence/MyChatBot/` | Python FastAPI + OpenAI | `8000` |
 | Aplikasi Mobile | `mobile/frontend/` | Flutter (Android) | — |
 
 ---
@@ -65,10 +65,10 @@ npm run dev
 Backend aktif di `http://localhost:3000`.
 > **Akun Demo:** Username `hearo` (atau email `hearo@hearo.ai`) · Password `password123`
 
-### Langkah 4 — Jalankan Layanan AI BISINDO (`mobile/bisindo-service/`)
+### Langkah 4 — Jalankan Layanan AI BISINDO (`mobile/Artifical Intellegence/bisindo-service/`)
 Buka terminal baru:
 ```powershell
-cd mobile/bisindo-service
+cd "mobile/Artifical Intellegence/bisindo-service"
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -76,10 +76,10 @@ python app.py
 ```
 Layanan AI aktif di `http://127.0.0.1:5000` (cek status di `http://127.0.0.1:5000/api/status`).
 
-### Langkah 5 — Jalankan Layanan AI Chatbot (`mobile/MyChatBot/`)
+### Langkah 5 — Jalankan Layanan AI Chatbot (`mobile/Artifical Intellegence/MyChatBot/`)
 Buka terminal baru:
 ```powershell
-cd mobile/MyChatBot
+cd "mobile/Artifical Intellegence/MyChatBot"
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -129,11 +129,11 @@ Secara default, aplikasi mobile memakai `localhost` dengan bantuan `adb reverse`
      static const String chatbotBaseUrl = 'http://192.168.1.15:8000';
      ```
    - Jalankan service agar menerima koneksi jaringan:
-     - `mobile/bisindo-service/app.py`: ubah `host="127.0.0.1"` menjadi `host="0.0.0.0"`.
-     - `mobile/MyChatBot`: jalankan `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+     - `mobile/Artifical Intellegence/bisindo-service/app.py`: ubah `host="127.0.0.1"` menjadi `host="0.0.0.0"`.
+     - `mobile/Artifical Intellegence/MyChatBot`: jalankan `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
      - Pastikan Windows Firewall mengizinkan port `3000`, `5000`, dan `8000`.
 2. **Untuk Penggunaan Publik / Produksi (Internet):**
-   - Deploy `mobile/backend/`, `mobile/bisindo-service/`, `mobile/MyChatBot/`, dan database MySQL ke server/VPS/cloud (gunakan domain HTTPS dan reverse proxy seperti Nginx).
+   - Deploy `mobile/backend/`, `mobile/Artifical Intellegence/bisindo-service/`, `mobile/Artifical Intellegence/MyChatBot/`, dan database MySQL ke server/VPS/cloud (gunakan domain HTTPS dan reverse proxy seperti Nginx).
    - Arahkan `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `api_service.dart` ke URL server publik tersebut.
 3. **Build APK Rilis untuk Dibagikan:**
    ```powershell

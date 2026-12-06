@@ -33,11 +33,11 @@ The web platform uses React, Vite, and Tailwind CSS for the interface and Larave
 | --- | --- |
 | [mobile/frontend](mobile/frontend/) | Flutter Android client. Its [API configuration](mobile/frontend/lib/services/api_service.dart) defines the addresses for the mobile API, sign detection service, and chatbot. |
 | [mobile/backend](mobile/backend/) | Next.js API for mobile accounts, profiles, learning progress, and other app data. Uses Prisma, MySQL, and JWT authentication. |
-| [mobile/bisindo-service](mobile/bisindo-service/) | Flask service for image inference, including YOLO model weights for BISINDO alphabet recognition. |
-| [mobile/MyChatBot](mobile/MyChatBot/) | FastAPI chatbot service and model provider integration. |
+| [mobile/Artifical Intellegence/bisindo-service](mobile/Artifical%20Intellegence/bisindo-service/) | Flask service for image inference, including YOLO model weights for BISINDO alphabet recognition. |
+| [mobile/Artifical Intellegence/MyChatBot](mobile/Artifical%20Intellegence/MyChatBot/) | FastAPI chatbot service and model provider integration. |
 | [web/frontend](web/frontend/) | React, Vite, and Tailwind CSS interface for students, teachers, and parents. |
 | [web/backend](web/backend/) | Laravel API for the web platform, including Sanctum authentication and MySQL storage. |
-| [mobile/python](mobile/python/) | Scripts for collecting sign samples, preparing datasets, training a classifier, and running inference. |
+| [mobile/Artifical Intellegence/python](mobile/Artifical%20Intellegence/python/) | Scripts for collecting sign samples, preparing datasets, training a classifier, and running inference. |
 | [UI/UX](UI/UX/) | Design documentation, dashboard preview, and prototype reference. |
 
 ## Run locally
@@ -56,10 +56,10 @@ Follow the [Android setup guide](SETUP_GUIDE.md) to prepare MySQL, install depen
 | Service | Directory | Default local address |
 | --- | --- | --- |
 | Mobile API | `mobile/backend/` | `http://localhost:3000/api/v1` |
-| BISINDO detection | `mobile/bisindo-service/` | `http://localhost:5000` |
-| AI chatbot | `mobile/MyChatBot/` | `http://localhost:8000` |
+| BISINDO detection | `mobile/Artifical Intellegence/bisindo-service/` | `http://localhost:5000` |
+| AI chatbot | `mobile/Artifical Intellegence/MyChatBot/` | `http://localhost:8000` |
 
-Configure the chatbot provider credentials in `mobile/MyChatBot/.env`. For a USB-connected Android device with debugging enabled, forward the three service ports before launching Flutter.
+Configure the chatbot provider credentials in `mobile/Artifical Intellegence/MyChatBot/.env`. For a USB-connected Android device with debugging enabled, forward the three service ports before launching Flutter.
 
 ```sh
 adb reverse tcp:3000 tcp:3000
