@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ============================================================
-// API SERVICE - Semua komunikasi ke backend Next.js
+// API SERVICE - Semua komunikasi ke backend Next.js, BISINDO AI & MyChatBot
 // Base URL: http://localhost:3000/api/v1
 // (Untuk HP fisik via USB, jalankan: adb reverse tcp:3000 tcp:3000)
 // ============================================================
@@ -54,13 +54,57 @@ class ApiService {
     return token != null && token.isNotEmpty;
   }
 
-  // ---- HEADER HELPER ----
+  // ---- HEADER & AUTO-REFRESH HELPER ----
   static Future<Map<String, String>> _authHeaders() async {
     final token = await getAccessToken();
     return {
       'Content-Type': 'application/json',
       if (token != null) 'Authorization': 'Bearer $token',
     };
+  }
+
+  /// Mencoba refresh token ke POST /api/v1/auth/refresh saat token expired (401)
+  static Future<bool> refreshAccessToken() async {
+    try {
+      final refreshToken = await getRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) return false;
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/refresh'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refreshToken': refreshToken}),
+      );
+
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        final data = body['data'];
+        await saveTokens(
+          accessToken: data['accessToken'],
+          refreshToken: data['refreshToken'],
+        );
+        return true;
+      }
+      await clearTokens();
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Wrapper request terautentikasi dengan auto-retry 1x jika token expired (401)
+  static Future<http.Response> _authorizedRequest(
+    Future<http.Response> Function(Map<String, String> headers) requestFn,
+  ) async {
+    var headers = await _authHeaders();
+    var response = await requestFn(headers);
+    if (response.statusCode == 401) {
+      final refreshed = await refreshAccessToken();
+      if (refreshed) {
+        headers = await _authHeaders();
+        response = await requestFn(headers);
+      }
+    }
+    return response;
   }
 
   // ============================================================
@@ -165,10 +209,8 @@ class ApiService {
   /// Ambil data profil user yang sedang login
   static Future<ApiResult> getMe() async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/auth/me'),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) => http.get(Uri.parse('$baseUrl/auth/me'), headers: headers),
       );
 
       final body = jsonDecode(response.body);
@@ -201,7 +243,6 @@ class ApiService {
     String? newPassword,
   }) async {
     try {
-      final headers = await _authHeaders();
       final Map<String, dynamic> body = {
         'fullName': ?fullName,
         'email': ?email,
@@ -210,10 +251,12 @@ class ApiService {
         'newPassword': ?newPassword,
       };
 
-      final response = await http.put(
-        Uri.parse('$baseUrl/profile'),
-        headers: headers,
-        body: jsonEncode(body),
+      final response = await _authorizedRequest(
+        (headers) => http.put(
+          Uri.parse('$baseUrl/profile'),
+          headers: headers,
+          body: jsonEncode(body),
+        ),
       );
 
       final resBody = jsonDecode(response.body);
@@ -235,10 +278,9 @@ class ApiService {
   /// Ambil semua level (Beginner, Intermediate, Advanced)
   static Future<ApiResult> getLevels() async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/learn/levels'),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) =>
+            http.get(Uri.parse('$baseUrl/learn/levels'), headers: headers),
       );
 
       final body = jsonDecode(response.body);
@@ -256,10 +298,11 @@ class ApiService {
   /// Ambil lessons berdasarkan levelCode: beginner / intermediate / advanced
   static Future<ApiResult> getLessons(String levelCode) async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/learn/lessons?levelCode=$levelCode'),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) => http.get(
+          Uri.parse('$baseUrl/learn/lessons?levelCode=$levelCode'),
+          headers: headers,
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -280,14 +323,15 @@ class ApiService {
     bool isCompleted = true,
   }) async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.post(
-        Uri.parse('$baseUrl/learn/progress'),
-        headers: headers,
-        body: jsonEncode({
-          'lessonId': lessonId,
-          'isCompleted': isCompleted,
-        }),
+      final response = await _authorizedRequest(
+        (headers) => http.post(
+          Uri.parse('$baseUrl/learn/progress'),
+          headers: headers,
+          body: jsonEncode({
+            'lessonId': lessonId,
+            'isCompleted': isCompleted,
+          }),
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -305,10 +349,9 @@ class ApiService {
   /// Ambil statistik progres belajar
   static Future<ApiResult> getProgress() async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/learn/progress'),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) =>
+            http.get(Uri.parse('$baseUrl/learn/progress'), headers: headers),
       );
 
       final body = jsonDecode(response.body);
@@ -329,14 +372,15 @@ class ApiService {
     required String userAnswer,
   }) async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.post(
-        Uri.parse('$baseUrl/learn/quiz/submit'),
-        headers: headers,
-        body: jsonEncode({
-          'lessonId': lessonId,
-          'userAnswer': userAnswer,
-        }),
+      final response = await _authorizedRequest(
+        (headers) => http.post(
+          Uri.parse('$baseUrl/learn/quiz/submit'),
+          headers: headers,
+          body: jsonEncode({
+            'lessonId': lessonId,
+            'userAnswer': userAnswer,
+          }),
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -358,10 +402,11 @@ class ApiService {
   /// Ambil daftar quick phrases
   static Future<ApiResult> getQuickPhrases() async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/voice/quick-phrases'),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) => http.get(
+          Uri.parse('$baseUrl/voice/quick-phrases'),
+          headers: headers,
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -379,11 +424,12 @@ class ApiService {
   /// Tambah quick phrase baru
   static Future<ApiResult> addQuickPhrase(String phraseText) async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.post(
-        Uri.parse('$baseUrl/voice/quick-phrases'),
-        headers: headers,
-        body: jsonEncode({'phraseText': phraseText}),
+      final response = await _authorizedRequest(
+        (headers) => http.post(
+          Uri.parse('$baseUrl/voice/quick-phrases'),
+          headers: headers,
+          body: jsonEncode({'phraseText': phraseText}),
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -406,13 +452,11 @@ class ApiService {
   /// Ambil daftar game & leaderboard
   static Future<ApiResult> getGames({String? gameCode}) async {
     try {
-      final headers = await _authHeaders();
       final url = gameCode != null
           ? '$baseUrl/games?gameCode=$gameCode'
           : '$baseUrl/games';
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) => http.get(Uri.parse(url), headers: headers),
       );
 
       final body = jsonDecode(response.body);
@@ -434,15 +478,16 @@ class ApiService {
     double accuracyPercentage = 0,
   }) async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.post(
-        Uri.parse('$baseUrl/games/score'),
-        headers: headers,
-        body: jsonEncode({
-          'gameCode': gameCode,
-          'score': score,
-          'accuracyPercentage': accuracyPercentage,
-        }),
+      final response = await _authorizedRequest(
+        (headers) => http.post(
+          Uri.parse('$baseUrl/games/score'),
+          headers: headers,
+          body: jsonEncode({
+            'gameCode': gameCode,
+            'score': score,
+            'accuracyPercentage': accuracyPercentage,
+          }),
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -465,10 +510,9 @@ class ApiService {
   /// Ambil daftar gestures user yang login
   static Future<ApiResult> getGestures() async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/gestures'),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) =>
+            http.get(Uri.parse('$baseUrl/gestures'), headers: headers),
       );
 
       final body = jsonDecode(response.body);
@@ -490,17 +534,18 @@ class ApiService {
     String mediaUrl = 'assets/images/orang.png',
   }) async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.post(
-        Uri.parse('$baseUrl/gestures'),
-        headers: headers,
-        body: jsonEncode({
-          'gestureName': gestureName,
-          'description': ?description,
-          'mediaUrl': mediaUrl.trim().isEmpty
-              ? 'assets/images/orang.png'
-              : mediaUrl.trim(),
-        }),
+      final response = await _authorizedRequest(
+        (headers) => http.post(
+          Uri.parse('$baseUrl/gestures'),
+          headers: headers,
+          body: jsonEncode({
+            'gestureName': gestureName,
+            'description': ?description,
+            'mediaUrl': mediaUrl.trim().isEmpty
+                ? 'assets/images/orang.png'
+                : mediaUrl.trim(),
+          }),
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -517,23 +562,24 @@ class ApiService {
   }
 
   // ============================================================
-  // CHAT AI ENDPOINTS
+  // CHAT AI ENDPOINTS (Next.js :3000 + MyChatBot :8000)
   // ============================================================
 
-  /// Kirim pesan ke AI
+  /// Kirim pesan ke Next.js Chat Backend (tersimpan di MySQL)
   static Future<ApiResult> sendChatMessage({
     required String message,
     String? sessionId,
   }) async {
     try {
-      final headers = await _authHeaders();
-      final response = await http.post(
-        Uri.parse('$baseUrl/chat'),
-        headers: headers,
-        body: jsonEncode({
-          'message': message,
-          'sessionId': ?sessionId,
-        }),
+      final response = await _authorizedRequest(
+        (headers) => http.post(
+          Uri.parse('$baseUrl/chat'),
+          headers: headers,
+          body: jsonEncode({
+            'message': message,
+            'sessionId': ?sessionId,
+          }),
+        ),
       );
 
       final body = jsonDecode(response.body);
@@ -548,16 +594,14 @@ class ApiService {
     }
   }
 
-  /// Ambil riwayat chat
+  /// Ambil riwayat chat dari Next.js backend
   static Future<ApiResult> getChatHistory({String? sessionId}) async {
     try {
-      final headers = await _authHeaders();
       final url = sessionId != null
           ? '$baseUrl/chat?sessionId=$sessionId'
           : '$baseUrl/chat';
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
+      final response = await _authorizedRequest(
+        (headers) => http.get(Uri.parse(url), headers: headers),
       );
 
       final body = jsonDecode(response.body);
@@ -608,7 +652,7 @@ class ApiService {
   }
 
   // ============================================================
-  // 8. MYCHATBOT AI (FastAPI :8000)
+  // 8. MYCHATBOT AI (FastAPI :8000) + FALLBACK NEXT.JS (:3000)
   // ============================================================
 
   /// Kirim riwayat chat ke MyChatBot POST /api/chat
@@ -626,7 +670,7 @@ class ApiService {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'messages': trimmed}),
           )
-          .timeout(const Duration(seconds: 60));
+          .timeout(const Duration(seconds: 15));
 
       final body = jsonDecode(response.body);
 
@@ -638,6 +682,48 @@ class ApiService {
     } catch (e) {
       return ApiResult.error('Tidak dapat terhubung ke server MyChatBot.');
     }
+  }
+
+  /// Mencoba MyChatBot (:8000) terlebih dahulu; jika tidak aktif/gagal,
+  /// otomatis fallback ke Next.js POST /api/v1/chat (:3000) yang tersimpan di MySQL.
+  static Future<ApiResult> sendSmartAssistantMessage({
+    required List<Map<String, String>> history,
+    required String latestMessage,
+    String? sessionId,
+  }) async {
+    final botResult = await sendChatbotMessage(history);
+    if (botResult.success && botResult.data != null) {
+      // Catat juga ke backend Next.js secara async bila sedang login
+      sendChatMessage(message: latestMessage, sessionId: sessionId);
+      return ApiResult.success({
+        'reply': botResult.data['reply']?.toString() ?? '',
+        'image_url': botResult.data['image_url']?.toString(),
+        'sessionId': sessionId,
+        'source': 'mychatbot',
+      });
+    }
+
+    final backendResult = await sendChatMessage(
+      message: latestMessage,
+      sessionId: sessionId,
+    );
+    if (backendResult.success && backendResult.data != null) {
+      final reply =
+          backendResult.data['assistantMessage']?['messageText']?.toString() ??
+              backendResult.data['reply']?.toString() ??
+              'Baik, saya mengerti. Ada lagi yang bisa saya bantu?';
+      return ApiResult.success({
+        'reply': reply,
+        'sessionId': backendResult.data['sessionId']?.toString() ?? sessionId,
+        'source': 'nextjs',
+      });
+    }
+
+    return ApiResult.error(
+      backendResult.errorMessage ??
+          botResult.errorMessage ??
+          'Tidak dapat terhubung ke layanan Hearo Assistant.',
+    );
   }
 }
 

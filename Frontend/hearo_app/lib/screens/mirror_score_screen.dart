@@ -2,9 +2,41 @@
 import 'package:flutter/material.dart';
 import 'mirror_practice_screen.dart';
 import 'noplay_screen.dart';
+import '../services/api_service.dart';
 
-class MirrorScoreScreen extends StatelessWidget {
+class MirrorScoreScreen extends StatefulWidget {
   const MirrorScoreScreen({super.key});
+
+  @override
+  State<MirrorScoreScreen> createState() => _MirrorScoreScreenState();
+}
+
+class _MirrorScoreScreenState extends State<MirrorScoreScreen> {
+  double _accuracy = 100;
+  int _totalSessions = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadScore();
+  }
+
+  Future<void> _loadScore() async {
+    final result = await ApiService.getGames(gameCode: 'mirror_practice');
+    if (!mounted) return;
+    if (result.success && result.data is List && (result.data as List).isNotEmpty) {
+      final game = (result.data as List).first as Map<String, dynamic>;
+      final scores = (game['scores'] as List?) ?? [];
+      if (scores.isNotEmpty) {
+        final latest = scores.first as Map<String, dynamic>;
+        final acc = (latest['accuracyPercentage'] as num?)?.toDouble() ?? 100.0;
+        setState(() {
+          _accuracy = acc.clamp(0, 100);
+          _totalSessions = scores.length;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +114,7 @@ class MirrorScoreScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            "Akurasi contoh sesi",
+                            "Akurasi latihan",
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -91,9 +123,9 @@ class MirrorScoreScreen extends StatelessWidget {
 
                           const SizedBox(height: 12),
 
-                          const Text(
-                            "2%",
-                            style: TextStyle(
+                          Text(
+                            "${_accuracy.round()}%",
+                            style: const TextStyle(
                               color: lightBlue,
                               fontSize: 45,
                               fontWeight: FontWeight.bold,
@@ -105,20 +137,20 @@ class MirrorScoreScreen extends StatelessWidget {
                           // PROGRESS BAR
                           ClipRRect(
                             borderRadius: BorderRadius.circular(20),
-                            child: const LinearProgressIndicator(
-                              value: 0.02,
+                            child: LinearProgressIndicator(
+                              value: _accuracy / 100,
                               minHeight: 7,
-                              backgroundColor: Color(0xff40566B),
+                              backgroundColor: const Color(0xff40566B),
                               valueColor:
-                                  AlwaysStoppedAnimation<Color>(lightBlue),
+                                  const AlwaysStoppedAnimation<Color>(lightBlue),
                             ),
                           ),
 
                           const SizedBox(height: 12),
 
-                          const Text(
-                            "Level 1 • Selamat siang",
-                            style: TextStyle(
+                          Text(
+                            "Level 1 • Selamat siang ($_totalSessions sesi tersimpan)",
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,
                             ),

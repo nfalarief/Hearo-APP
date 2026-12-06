@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'beginner_screen.dart';
 import 'intermediate_screen.dart';
 import 'learn_panduan_screen.dart';
-import 'Advanced_screen.dart';
+import 'advanced_screen.dart';
 import 'home_screen.dart';
 
 class LearnScreen extends StatelessWidget {

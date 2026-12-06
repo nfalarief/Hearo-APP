@@ -1,9 +1,37 @@
 import 'package:flutter/material.dart';
 import 'memory_practice_screen.dart';
 import 'noplay_screen.dart';
+import '../services/api_service.dart';
 
-class MemoryHasilScreen extends StatelessWidget {
+class MemoryHasilScreen extends StatefulWidget {
   const MemoryHasilScreen({super.key});
+
+  @override
+  State<MemoryHasilScreen> createState() => _MemoryHasilScreenState();
+}
+
+class _MemoryHasilScreenState extends State<MemoryHasilScreen> {
+  int _totalSessions = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    final result = await ApiService.getGames(gameCode: 'memory_practice');
+    if (!mounted) return;
+    if (result.success && result.data is List && (result.data as List).isNotEmpty) {
+      final game = (result.data as List).first as Map<String, dynamic>;
+      final scores = (game['scores'] as List?) ?? [];
+      if (scores.isNotEmpty) {
+        setState(() {
+          _totalSessions = scores.length;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,9 +135,9 @@ class MemoryHasilScreen extends StatelessWidget {
 
                   const SizedBox(height: 12),
 
-                  const Text(
-                    "Level 1 • 10 kata",
-                    style: TextStyle(
+                  Text(
+                    "Level 1 • 10 kata ($_totalSessions sesi tersimpan)",
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
                     ),

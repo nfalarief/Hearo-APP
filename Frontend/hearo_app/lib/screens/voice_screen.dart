@@ -406,9 +406,11 @@ Align(
                                   : Wrap(
                                       spacing: 10,
                                       runSpacing: 10,
-                                      children: _quickPhrases
-                                          .map((p) => _buildChip(p))
-                                          .toList(),
+                                      children: [
+                                        ..._quickPhrases
+                                            .map((p) => _buildChip(p)),
+                                        _buildAddPhraseChip(),
+                                      ],
                                     ),
                             ],
                           ),
@@ -423,6 +425,81 @@ Align(
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // CHIP TAMBAH FRASE KUSTOM
+  Widget _buildAddPhraseChip() {
+    return InkWell(
+      onTap: _showAddPhraseDialog,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0067B8),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.add, color: Colors.white, size: 16),
+            SizedBox(width: 4),
+            Text(
+              'Tambah',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddPhraseDialog() {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tambah Frasa Cepat'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: 'Contoh: Permisi, mau tanya',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final text = controller.text.trim();
+              if (text.isEmpty) return;
+              Navigator.pop(ctx);
+              final result = await ApiService.addQuickPhrase(text);
+              if (!mounted) return;
+              if (result.success) {
+                _loadQuickPhrases();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      result.errorMessage ?? 'Gagal menambah frasa.',
+                    ),
+                  ),
+                );
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
       ),
     );
   }

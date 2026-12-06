@@ -135,7 +135,7 @@ class _AdvancedQuizScreen
                       ),
                       const Spacer(),
                       const Text(
-                        "Intermediate",
+                        "Advanced",
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,

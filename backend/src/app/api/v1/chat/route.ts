@@ -122,14 +122,29 @@ export async function GET(req: NextRequest) {
 function generateHearoAssistantResponse(input: string): string {
   const text = input.toLowerCase();
   if (text.includes("halo") || text.includes("hai") || text.includes("hi")) {
-    return "Halo! Saya Hearo Assistant. Ada yang bisa saya bantu terkait komunikasi atau pembelajaran bahasa isyarat hari ini?";
+    return "Halo! Saya Hearo Assistant. Ada yang bisa saya bantu? Anda bisa tanya tentang belajar huruf/angka isyarat, Hearo Sign, Hearo Voice, atau game latihan NOPlay.";
   }
-  if (text.includes("belajar") || text.includes("isyarat") || text.includes("abjad") || text.includes("huruf")) {
-    return "Anda bisa mulai mempelajari abjad dan angka di menu 'Hearo Learn' pada level Beginner. Setiap huruf dilengkapi panduan posisi tangan dan tips khusus!";
+  if (text.includes("angka")) {
+    return "Anda bisa mempelajari angka 1–10 dalam bahasa isyarat di menu 'Hearo Learn' → 'Beginner' → 'Angka'.";
+  }
+  if (text.includes("belajar") || text.includes("huruf") || text.includes("abjad") || text.includes("alfabet")) {
+    return "Anda bisa mulai mempelajari abjad A–Z dan angka 1–10 di menu 'Hearo Learn' pada level Beginner, lalu lanjut kuis Intermediate & kalimat S-P-O di Advanced!";
   }
   if (text.includes("suara") || text.includes("voice") || text.includes("bicara")) {
-    return "Gunakan fitur 'Hearo Voice' untuk mengonversi suara teman dengar menjadi teks secara real-time, atau ketik balasan untuk disuarakan secara otomatis.";
+    return "Gunakan fitur 'Hearo Voice' untuk melihat percakapan sebagai teks atau mengetik balasan & memilih frasa cepat untuk disuarakan.";
   }
-  return "Terima kasih telah berkomunikasi dengan Hearo AI. Fitur ini dirancang untuk mendukung komunikasi inklusif tanpa batas bagi teman Tuli dan Dengar!";
+  if (text.includes("sign") || text.includes("kamera") || text.includes("deteksi") || text.includes("terjemah")) {
+    return "Buka menu 'Hearo Sign' untuk menerjemahkan gerakan bahasa isyarat BISINDO melalui kamera secara langsung menggunakan model AI.";
+  }
+  if (text.includes("game") || text.includes("noplay") || text.includes("mirror") || text.includes("memory")) {
+    return "Di menu 'NOPlay', Anda bisa berlatih meniru gerakan lewat 'Mirror Practice' atau menguji ingatan kosakata lewat 'Memory Practice'.";
+  }
+  if (text.includes("gestur") || text.includes("gesture") || text.includes("gerakan")) {
+    return "Anda dapat melihat koleksi gerakan atau mengajukan gerakan baru di menu 'Add Gesture' pada navigasi bawah.";
+  }
+  if (text.includes("terima kasih") || text.includes("makasih") || text.includes("thanks")) {
+    return "Sama-sama! Senang bisa membantu komunikasi Anda bersama Hearo AI.";
+  }
+  return "Terima kasih telah menghubungi Hearo Assistant! Saya siap membantu seputar Hearo Sign, Hearo Voice, Hearo Learn, NOPlay, maupun Add Gesture.";
 }
 
