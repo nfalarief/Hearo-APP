@@ -1,248 +1,145 @@
-# Hearo AI — AI Communication Bridge for the Deaf
+# Hearo AI
 
-Hearo AI is an AI-driven inclusive communication platform designed to bridge communication gaps between Deaf and hard-of-hearing individuals and the wider community. The platform consists of a mobile application and a web platform, integrating Artificial Intelligence to support accessible, intuitive, and effective communication.
+Hearo AI helps Deaf and hard-of-hearing users communicate and learn sign language. The **Android app** brings together BISINDO alphabet recognition, voice and text tools, learning activities, and an AI assistant. The **web platform** supports classroom learning with a SIBI and BISINDO dictionary, teacher-led quizzes, and progress reports for students and parents.
 
-## 📌 Project Overview
+[Android setup](SETUP_GUIDE.md) · [Web setup](HearoWeb/README.md) · [Figma Design](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) · [FigJam](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) · [Security policy](SECURITY.md)
 
-Hearo AI is an inclusive technology project that combines UI/UX design, mobile application development, web development, and Artificial Intelligence. It aims to provide accessible communication tools while promoting digital inclusion for the Deaf community.
+![Hearo AI dashboard design preview](UI/UX/assets/Dashboard.png)
 
-The project focuses on creating an integrated ecosystem that allows users to communicate through sign language, text, and voice interactions.
+## Android app
 
-## 🚨 Problem Statement
+The mobile app is built with Flutter and Dart. It connects to three services: a Next.js API for accounts and learning data, a Flask service for sign recognition, and a FastAPI service for the AI assistant.
 
-Deaf and hard-of-hearing individuals often face communication barriers in everyday interactions due to limited public understanding of sign language and the lack of accessible communication tools.
+| Feature | What it does |
+| --- | --- |
+| Hearo Sign | Sends camera images to the Flask detection service. The repository includes YOLO model weights for recognizing the BISINDO alphabet. |
+| Hearo Voice | Supports communication through speech and text. Users can save frequently used phrases for later conversations. |
+| Hearo Learn | Organizes learning into levels, lessons, quizzes, and games. The mobile API records progress and scores. |
+| AI Assistant | Provides a chat interface connected to a FastAPI service. Model provider credentials are configured on the server. |
 
-Some of the main challenges include:
+## Web platform
 
-- Limited accessibility in everyday communication.
-- Communication difficulties between Deaf and hearing individuals.
-- Limited access to interactive sign language learning resources.
-- Lack of integrated digital platforms that support multiple communication methods.
+The web platform uses React, Vite, and Tailwind CSS for the interface and Laravel, Sanctum, and MySQL for the API and data storage.
 
-## 💡 Our Solution
+| User | What they can do |
+| --- | --- |
+| Student | Join a class using a teacher’s code, browse the SIBI and BISINDO dictionary, practice sentence structure with Hearo Refine, complete quizzes, and review learning progress. |
+| Teacher | Create classes, share learning materials, assign quizzes, review results, and approve requests from parents to link a student account. |
+| Parent | Follow a linked student’s learning history, quiz results, and progress after the teacher approves the account link. |
 
-Hearo AI provides an integrated communication platform through mobile and web technologies.
+## Repository guide
 
-The platform combines AI-powered communication features, sign language learning tools, and accessible user interfaces to support more inclusive interactions.
+| Directory | Contents |
+| --- | --- |
+| [Frontend/hearo_app](Frontend/hearo_app/) | Flutter Android client. Its [API configuration](Frontend/hearo_app/lib/services/api_service.dart) defines the addresses for the mobile API, sign detection service, and chatbot. |
+| [backend](backend/) | Next.js API for mobile accounts, profiles, learning progress, and other app data. Uses Prisma, MySQL, and JWT authentication. |
+| [bisindo-service](bisindo-service/) | Flask service for image inference, including YOLO model weights for BISINDO alphabet recognition. |
+| [MyChatBot](MyChatBot/) | FastAPI chatbot service and model provider integration. |
+| [HearoWeb/frontend](HearoWeb/frontend/) | React, Vite, and Tailwind CSS interface for students, teachers, and parents. |
+| [HearoWeb/backend](HearoWeb/backend/) | Laravel API for the web platform, including Sanctum authentication and MySQL storage. |
+| [python](python/) | Scripts for collecting sign samples, preparing datasets, training a classifier, and running inference. |
+| [UI/UX](UI/UX/) | Design documentation, dashboard preview, and prototype reference. |
 
-### Core Features
+## Run locally
 
-#### 1. Hearo Sign
-- Sign language recognition through camera-based computer vision.
-- Converts recognized sign language movements into text.
-- Supports text-to-sign visual translation.
-- Provides interactive sign language communication.
+Clone the repository first.
 
-#### 2. Hearo Voice
-- Speech-to-Text (STT) for converting spoken language into text.
-- Text-to-Speech (TTS) for converting written text into voice.
-- Helps facilitate communication between Deaf and hearing individuals.
+```sh
+git clone https://github.com/nfalarief/Hearo-APP.git
+cd Hearo-APP
+```
 
-#### 3. Hearo Learn
-- Interactive sign language learning materials.
-- Sign language alphabet and number learning.
-- Educational animations and vocabulary.
-- Interactive learning games and practice activities.
+### Android
 
-#### 4. AI Assistant
-- AI-powered communication assistance.
-- Helps users understand and interact through natural language.
-- Supports accessible communication experiences.
+Follow the [Android setup guide](SETUP_GUIDE.md) to prepare MySQL, install dependencies, and start the services below.
 
-## 🎨 Design Process
+| Service | Directory | Default local address |
+| --- | --- | --- |
+| Mobile API | `backend/` | `http://localhost:3000/api/v1` |
+| BISINDO detection | `bisindo-service/` | `http://localhost:5000` |
+| AI chatbot | `MyChatBot/` | `http://localhost:8000` |
 
-Hearo AI follows the Design Thinking methodology to ensure that the product is developed based on real user needs.
+Configure the chatbot provider credentials in `MyChatBot/.env`. For a USB-connected Android device with debugging enabled, forward the three service ports before launching Flutter.
 
-The process consists of five stages:
+```sh
+adb reverse tcp:3000 tcp:3000
+adb reverse tcp:5000 tcp:5000
+adb reverse tcp:8000 tcp:8000
 
-1. **Empathize** — Understanding the experiences, needs, and communication challenges of Deaf individuals.
-2. **Define** — Identifying the main problems and defining the design objectives.
-3. **Ideate** — Exploring possible solutions and developing feature concepts.
-4. **Prototype** — Creating interactive UI/UX prototypes for the mobile and web platforms.
-5. **Test** — Evaluating usability and gathering feedback to improve the user experience.
+cd Frontend/hearo_app
+flutter pub get
+flutter run
+```
 
-## 👨‍💻 My Role
+Use a disposable local database for the demo seed. Generate your own JWT secrets and keep AI provider keys on the server.
 
-**UI/UX Designer — Naufal Arief Rahman**
+### Web
 
-Responsibilities:
-- Conducting user interface and user experience design.
-- Developing user flows and wireframes.
-- Creating high-fidelity prototypes in Figma.
-- Designing accessible and consistent visual interfaces.
-- Collaborating with the development team to ensure design implementation aligns with the intended experience.
+Follow the [web setup guide](HearoWeb/README.md) to configure the Laravel database, run migrations, and start the Vite frontend. The frontend reads the Laravel API address from `VITE_API_BASE_URL`.
 
-## 🛠️ Tools & Technologies
+### Running Android and web together
 
-### Design
-- Figma
-- FigJam
+The mobile chatbot and Laravel both use port `8000` by default. To run them on the same machine, leave the chatbot on `8000` and start Laravel on `8001`. From the repository root, run:
 
-### Mobile Development
-- Flutter
-- Dart
+```sh
+cd HearoWeb/backend
+php artisan serve --port=8001
+```
 
-### Web Development
-- HTML
-- CSS
-- JavaScript
-- Web Technologies
+Set the following value in the web frontend’s local environment, then restart Vite.
 
-### Backend & Artificial Intelligence
-- Python
-- Flask
-- Computer Vision
-- Machine Learning
-- Natural Language Processing (NLP)
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8001/api
+```
 
-### Development Tools
-- Visual Studio Code
-- Android Studio
-- Git
-- GitHub
+## Design and research
 
-## 👥 Development Team & Responsibilities
+The team used Design Thinking to study communication barriers, prototype accessible interactions, and evaluate usability. The associated research is titled *A Design Thinking Approach to Developing an AI-Driven Mobile Experience for Deaf Inclusivity*.
 
-Hearo AI is developed through collaboration between three teams: Web Development, Mobile Development, and Analysis & Design.
+| Resource | Link |
+| --- | --- |
+| Interface design | [Open HEARO PROJECT in Figma Design](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) |
+| Collaborative project board | [Open HEARO FIGJAM](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) |
 
-### 1. Web Development Team — Class of 2025
+## Development team
 
-**Platform Focus: Hearo AI Web Platform**
+### Mobile development — Class of 2024
 
-Responsible for designing, developing, and maintaining the web-based version of Hearo AI, including user experience, interface implementation, backend services, and data management.
+| Name | Student ID | Role | Main focus |
+| --- | --- | --- | --- |
+| Naufal Arief Rahman | 24783091 | UI/UX Designer | Mobile interfaces, user flows, wireframes, Figma prototypes, and accessibility. |
+| Dede Aprizal | 24783075 | Documentation & Research | Research references, technical documentation, and project records. |
+| Muhammad Kelvin Azzufar | 24783088 | AI Developer | Computer vision, sign recognition models, and inference integration. |
+| Muhammad Adji Saputra | 24783120 | Frontend Developer | Flutter screens, navigation, and interactive components. |
+| Saddam Rexa Yaumi Arfah | 24783098 | Backend Developer | Mobile backend services, API integration, and data processing. |
 
-| Name | Student ID | Role | Main Focus |
-|---|---|---|---|
-| Yudhas Agali Arya Cogati | 25783068 | Backend Developer | Developing web server logic, APIs, database integration, and backend services. |
-| Chayara Alima | 25783109 | Data Developer | Managing datasets, data processing, data organization, and data preparation for web features. |
-| Diva Vi Baiti NurJanah | 25783113 | UX Researcher | Conducting user research, identifying user needs, and evaluating web platform usability. |
-| Evo Ramadha Thoriq | 25783114 | Frontend Developer | Implementing web interfaces, responsive layouts, and frontend functionality. |
-| Fauz Mulya Vaifriel | 25783116 | UI Designer | Designing visual interfaces, design systems, components, and web interface consistency. |
-| Javier Farid Fatin | 25783120 | UX Designer | Designing user flows, wireframes, interaction patterns, and overall web user experience. |
+### Web development — Class of 2025
 
-### 2. Mobile Development Team — Class of 2024
+| Name | Student ID | Role | Main focus |
+| --- | --- | --- | --- |
+| Yudhas Agali Arya Cogati | 25783068 | Backend Developer | Web APIs, server logic, and database integration. |
+| Chayara Alima | 25783109 | Data Developer | Dataset preparation, organization, and processing for web features. |
+| Diva Vi Baiti NurJanah | 25783113 | UX Researcher | User research, needs analysis, and web usability evaluation. |
+| Evo Ramadha Thoriq | 25783114 | Frontend Developer | Responsive layouts, interface implementation, and frontend functionality. |
+| Fauz Mulya Vaifriel | 25783116 | UI Designer | Visual design, reusable components, and interface consistency. |
+| Javier Farid Fatin | 25783120 | UX Designer | User flows, wireframes, and interaction design. |
 
-**Platform Focus: Hearo AI Mobile Application**
 
-Responsible for designing and developing the Hearo AI mobile application using Flutter, including AI integration, backend services, and mobile interface implementation.
+### Analysis and design — Class of 2026
 
-| Name | Student ID | Role | Main Focus |
-|---|---|---|---|
-| Naufal Arief Rahman | 24783091 | UI/UX Designer | Designing mobile user interfaces, user flows, wireframes, prototypes, and accessibility-focused experiences. |
-| Dede Aprizal | 24783075 | Documentation & Research | Managing project documentation, technical documentation, research references, and development records. |
-| Muhammad Kelvin Azzufar | 24783088 | AI Developer | Developing and integrating AI models, computer vision, sign language recognition, and AI inference into the mobile application. |
-| Muhammad Adji Saputra | 24783120 | Frontend Developer | Implementing mobile interfaces, navigation, interactive components, and Flutter application functionality. |
-| Saddam Rexa Yaumi Arfah | 24783098 | Backend Developer | Developing mobile backend services, API integration, data processing, and communication between the application and server. |
+| Name | Student ID | Role | Main focus |
+| --- | --- | --- | --- |
+| Ameli Hista Silya | 26783040 | Analysis & Design | Product requirements and user needs. |
+| Bunga Hairun Nisa | 26783044 | Analysis & Design | Feature analysis and design planning. |
+| Davi Alfarizki | 26783045 | Analysis & Design | System analysis and product requirements. |
+| Lefi Lista Taryana | 26783054 | Analysis & Design | Interface and user experience analysis. |
+| Reta Emanda Putri | 26783065 | Analysis & Design | Product research and design documentation. |
 
-### 3. Analysis & Design Team — Class of 2026
+## Security
 
-**Focus: Product Analysis & Design**
+To report a vulnerability involving a Hearo AI component or user data, follow the private reporting instructions in [SECURITY.md](SECURITY.md).
 
-Responsible for supporting the analysis and design process to ensure that Hearo AI features are developed based on user needs and accessibility requirements.
-
-| Name | Student ID | Role | Main Focus |
-|---|---|---|---|
-| Ameli Hista Silya | 26783040 | Analysis & Design | Analyzing product requirements and user needs. |
-| Bunga Hairun Nisa | 26783044 | Analysis & Design | Supporting feature analysis and design planning. |
-| Davi Alfarizki | 26783045 | Analysis & Design | Supporting system analysis and product requirements. |
-| Lefi Lista Taryana | 26783054 | Analysis & Design | Supporting interface and experience design analysis. |
-| Reta Emanda Putri | 26783065 | Analysis & Design | Supporting product research and design documentation. |
-
-### Team Collaboration
-
-Each team has a dedicated development focus:
-
-- **Class of 2025:** Responsible for the Hearo AI Web Platform.
-- **Class of 2024:** Responsible for the Hearo AI Mobile Application.
-- **Class of 2026:** Responsible for supporting product analysis and design.
-
-All teams collaborate to maintain a consistent product direction, accessibility standards, and communication experience across the Hearo AI ecosystem.
-
-## 📱 Mobile Application
-
-The Hearo AI mobile application is developed using Flutter and Dart. It focuses on providing accessible communication features through a mobile-first experience.
-
-Key development areas:
-- Mobile user interface and navigation.
-- Camera integration for sign language recognition.
-- AI feature integration.
-- Speech and text communication.
-- Interactive sign language learning.
-
-## 🌐 Web Platform
-
-The Hearo AI web platform is developed to extend the accessibility and functionality of the ecosystem through browser-based access.
-
-Key development areas:
-- Responsive web interface.
-- Web-based user experience.
-- Frontend and backend integration.
-- Data management and processing.
-- Accessible web interactions.
-
-## 🤖 AI & Backend Development
-
-Hearo AI explores Artificial Intelligence technologies to support communication accessibility.
-
-The AI and backend development areas include:
-
-- Computer Vision for sign language recognition.
-- Machine Learning for model training and inference.
-- Python and Flask for backend services.
-- Natural Language Processing for AI-powered communication.
-- Integration between AI services and application interfaces.
-
-The architecture is designed to support future AI model improvements and integration with both mobile and web platforms.
-
-## 🔬 Research
-
-Hearo AI is supported by a Design Thinking-based research approach focused on developing an AI-driven mobile experience for Deaf inclusivity.
-
-**Research Title:**
-
-*A Design Thinking Approach to Developing an AI-Driven Mobile Experience for Deaf Inclusivity.*
-
-The research explores user needs, accessibility challenges, interface design, prototyping, and usability evaluation.
-
-## 🎨 Design Preview
-
-Add your project preview image here:
-
-`assets/hearo-preview.png`
-
-## 🔗 Figma Prototype
-
-Explore the Hearo AI UI/UX design and interactive prototype:
-
-[Insert Figma Prototype Link Here]
-
-## 🚀 Future Development
-
-Future development plans include:
-
-- Improving sign language recognition accuracy.
-- Expanding sign language vocabulary and datasets.
-- Enhancing real-time camera-based communication.
-- Improving AI-powered communication assistance.
-- Expanding web and mobile platform integration.
-- Conducting further usability testing with Deaf users.
-- Improving accessibility and overall user experience.
-
-## 📂 Backend Project Structure
-
-The experimental AI development directory includes scripts for dataset collection, model training, and inference.
-
-Example files:
-
-- `train_classifier.py` — Model training.
-- `inference_classifier.py` — Model inference.
-- `collect_data.py` — Dataset collection.
-- `create_dataset.py` — Dataset preparation.
-- `Hearo_AI.py` — AI application script.
-
-Large model files and datasets should be managed separately using Git LFS or GitHub Releases when necessary.
-
-## 📄 License
+## License
 
 This project is developed for educational, research, and portfolio purposes.
 
