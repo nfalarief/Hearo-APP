@@ -11,6 +11,8 @@ pnpm-debug.log*
 # Environment files
 .env
 .env.*
+!/web/backend/.env.example
+!/web/frontend/.env.example
 # Secret keys / certificates
 *.pem
 # Node.js / Next.js (backend)
@@ -19,6 +21,8 @@ node_modules/
 .pnp.*
 yarn.lock
 package-lock.json
+!/mobile/backend/package-lock.json
+!/web/frontend/package-lock.json
 yarn-error.log
 .yarn/*
 !.yarn/patches
@@ -58,6 +62,11 @@ web/build/
 .idea/
 .vscode/
 *.iml
+# Web build and runtime files
+/web/backend/vendor/
+/web/backend/storage/
+/web/backend/public/storage
+/web/frontend/dist/
 # Misc
 *.pem
 # End of .gitignore

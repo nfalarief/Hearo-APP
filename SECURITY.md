@@ -8,7 +8,7 @@ If the button is unavailable, use an existing private channel with a project mai
 
 ## What to include
 
-- The affected component or directory, such as `backend/` for the mobile API or `HearoWeb/backend/` for the web API.
+- The affected component or directory, such as `mobile/backend/` for the mobile API or `web/backend/` for the web API.
 - The branch and commit SHA. Run `git rev-parse HEAD` from your checkout to identify the revision.
 - The account role and setup involved, such as a test student account in a local web class.
 - What you expected, what you observed, and which data or users could be affected.

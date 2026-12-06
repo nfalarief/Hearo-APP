@@ -9,10 +9,10 @@ Dokumen ini menjelaskan alur lengkap menjalankan seluruh komponen **Hearo AI** d
 | Layanan | Folder | Teknologi | Port Default |
 | :--- | :--- | :--- | :--- |
 | Database | — | MySQL (Laragon / XAMPP) | `3306` |
-| Backend API | `backend/` | Next.js + Prisma + JWT | `3000` |
-| AI Deteksi Isyarat | `bisindo-service/` | Python Flask + YOLOv8 | `5000` |
-| AI Chatbot | `MyChatBot/` | Python FastAPI + OpenAI | `8000` |
-| Aplikasi Mobile | `Frontend/hearo_app/` | Flutter (Android) | — |
+| Backend API | `mobile/backend/` | Next.js + Prisma + JWT | `3000` |
+| AI Deteksi Isyarat | `mobile/bisindo-service/` | Python Flask + YOLOv8 | `5000` |
+| AI Chatbot | `mobile/MyChatBot/` | Python FastAPI + OpenAI | `8000` |
+| Aplikasi Mobile | `mobile/hearo_app/` | Flutter (Android) | — |
 
 ---
 
@@ -42,12 +42,12 @@ cd Hearo-APP
    CREATE DATABASE IF NOT EXISTS hearo_db;
    ```
 
-### Langkah 3 — Jalankan Backend API (`backend/`)
+### Langkah 3 — Jalankan Backend API (`mobile/backend/`)
 ```powershell
-cd backend
+cd mobile/backend
 npm install
 ```
-Buat file `.env` di dalam `backend/` dengan isi:
+Buat file `.env` di dalam `mobile/backend/` dengan isi:
 ```env
 DATABASE_URL="mysql://root:@localhost:3306/hearo_db"
 JWT_SECRET="hearo_secret_access_token_key_change_in_production_2026"
@@ -65,10 +65,10 @@ npm run dev
 Backend aktif di `http://localhost:3000`.
 > **Akun Demo:** Username `hearo` (atau email `hearo@hearo.ai`) · Password `password123`
 
-### Langkah 4 — Jalankan Layanan AI BISINDO (`bisindo-service/`)
+### Langkah 4 — Jalankan Layanan AI BISINDO (`mobile/bisindo-service/`)
 Buka terminal baru:
 ```powershell
-cd bisindo-service
+cd mobile/bisindo-service
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -76,10 +76,10 @@ python app.py
 ```
 Layanan AI aktif di `http://127.0.0.1:5000` (cek status di `http://127.0.0.1:5000/api/status`).
 
-### Langkah 5 — Jalankan Layanan AI Chatbot (`MyChatBot/`)
+### Langkah 5 — Jalankan Layanan AI Chatbot (`mobile/MyChatBot/`)
 Buka terminal baru:
 ```powershell
-cd MyChatBot
+cd mobile/MyChatBot
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -94,7 +94,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 Chatbot aktif di `http://127.0.0.1:8000` (Swagger docs: `http://127.0.0.1:8000/docs`).
 
-### Langkah 6 — Jalankan Aplikasi Mobile Flutter (`Frontend/hearo_app/`)
+### Langkah 6 — Jalankan Aplikasi Mobile Flutter (`mobile/hearo_app/`)
 1. Aktifkan **Developer Options** dan **USB Debugging** di HP Android, lalu sambungkan kabel USB dan tekan **Allow** pada pop-up izin debugging di layar HP.
 2. Buka terminal baru dan aktifkan port forwarding USB (`adb reverse`):
    ```powershell
@@ -104,7 +104,7 @@ Chatbot aktif di `http://127.0.0.1:8000` (Swagger docs: `http://127.0.0.1:8000/d
    ```
 3. Install dependensi Flutter dan jalankan ke HP:
    ```powershell
-   cd Frontend\hearo_app
+   cd mobile\hearo_app
    flutter pub get
    flutter run
    ```
@@ -122,22 +122,22 @@ Secara default, aplikasi mobile memakai `localhost` dengan bantuan `adb reverse`
 
 1. **Dalam Satu Jaringan Wi-Fi (Testing Bersama):**
    - Cek IP lokal laptop Anda (misalnya `192.168.1.15` lewat perintah `ipconfig`).
-   - Ubah `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `Frontend/hearo_app/lib/services/api_service.dart` dari `localhost` ke IP laptop tersebut:
+   - Ubah `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `mobile/hearo_app/lib/services/api_service.dart` dari `localhost` ke IP laptop tersebut:
      ```dart
      static const String baseUrl = 'http://192.168.1.15:3000/api/v1';
      static const String aiBaseUrl = 'http://192.168.1.15:5000';
      static const String chatbotBaseUrl = 'http://192.168.1.15:8000';
      ```
    - Jalankan service agar menerima koneksi jaringan:
-     - `bisindo-service/app.py`: ubah `host="127.0.0.1"` menjadi `host="0.0.0.0"`.
-     - `MyChatBot`: jalankan `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+     - `mobile/bisindo-service/app.py`: ubah `host="127.0.0.1"` menjadi `host="0.0.0.0"`.
+     - `mobile/MyChatBot`: jalankan `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
      - Pastikan Windows Firewall mengizinkan port `3000`, `5000`, dan `8000`.
 2. **Untuk Penggunaan Publik / Produksi (Internet):**
-   - Deploy `backend/`, `bisindo-service/`, `MyChatBot/`, dan database MySQL ke server/VPS/cloud (gunakan domain HTTPS dan reverse proxy seperti Nginx).
+   - Deploy `mobile/backend/`, `mobile/bisindo-service/`, `mobile/MyChatBot/`, dan database MySQL ke server/VPS/cloud (gunakan domain HTTPS dan reverse proxy seperti Nginx).
    - Arahkan `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `api_service.dart` ke URL server publik tersebut.
 3. **Build APK Rilis untuk Dibagikan:**
    ```powershell
-   cd Frontend\hearo_app
+   cd mobile\hearo_app
    flutter build apk --release
    ```
-   Bagikan file hasil build di `Frontend/hearo_app/build/app/outputs/flutter-apk/app-release.apk`.
+   Bagikan file hasil build di `mobile/hearo_app/build/app/outputs/flutter-apk/app-release.apk`.

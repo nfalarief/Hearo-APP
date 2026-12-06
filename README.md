@@ -2,7 +2,7 @@
 
 Hearo AI helps Deaf and hard-of-hearing users communicate and learn sign language. The **Android app** brings together BISINDO alphabet recognition, voice and text tools, learning activities, and an AI assistant. The **web platform** supports classroom learning with a SIBI and BISINDO dictionary, teacher-led quizzes, and progress reports for students and parents.
 
-[Android setup](SETUP_GUIDE.md) · [Web setup](HearoWeb/README.md) · [Figma Design](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) · [FigJam](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) · [Security policy](SECURITY.md)
+[Android setup](SETUP_GUIDE.md) · [Web setup](web/README.md) · [Figma Design](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) · [FigJam](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) · [Security policy](SECURITY.md)
 
 ![Hearo AI dashboard design preview](UI/UX/assets/Dashboard.png)
 
@@ -31,13 +31,13 @@ The web platform uses React, Vite, and Tailwind CSS for the interface and Larave
 
 | Directory | Contents |
 | --- | --- |
-| [Frontend/hearo_app](Frontend/hearo_app/) | Flutter Android client. Its [API configuration](Frontend/hearo_app/lib/services/api_service.dart) defines the addresses for the mobile API, sign detection service, and chatbot. |
-| [backend](backend/) | Next.js API for mobile accounts, profiles, learning progress, and other app data. Uses Prisma, MySQL, and JWT authentication. |
-| [bisindo-service](bisindo-service/) | Flask service for image inference, including YOLO model weights for BISINDO alphabet recognition. |
-| [MyChatBot](MyChatBot/) | FastAPI chatbot service and model provider integration. |
-| [HearoWeb/frontend](HearoWeb/frontend/) | React, Vite, and Tailwind CSS interface for students, teachers, and parents. |
-| [HearoWeb/backend](HearoWeb/backend/) | Laravel API for the web platform, including Sanctum authentication and MySQL storage. |
-| [python](python/) | Scripts for collecting sign samples, preparing datasets, training a classifier, and running inference. |
+| [mobile/hearo_app](mobile/hearo_app/) | Flutter Android client. Its [API configuration](mobile/hearo_app/lib/services/api_service.dart) defines the addresses for the mobile API, sign detection service, and chatbot. |
+| [mobile/backend](mobile/backend/) | Next.js API for mobile accounts, profiles, learning progress, and other app data. Uses Prisma, MySQL, and JWT authentication. |
+| [mobile/bisindo-service](mobile/bisindo-service/) | Flask service for image inference, including YOLO model weights for BISINDO alphabet recognition. |
+| [mobile/MyChatBot](mobile/MyChatBot/) | FastAPI chatbot service and model provider integration. |
+| [web/frontend](web/frontend/) | React, Vite, and Tailwind CSS interface for students, teachers, and parents. |
+| [web/backend](web/backend/) | Laravel API for the web platform, including Sanctum authentication and MySQL storage. |
+| [mobile/python](mobile/python/) | Scripts for collecting sign samples, preparing datasets, training a classifier, and running inference. |
 | [UI/UX](UI/UX/) | Design documentation, dashboard preview, and prototype reference. |
 
 ## Run locally
@@ -55,18 +55,18 @@ Follow the [Android setup guide](SETUP_GUIDE.md) to prepare MySQL, install depen
 
 | Service | Directory | Default local address |
 | --- | --- | --- |
-| Mobile API | `backend/` | `http://localhost:3000/api/v1` |
-| BISINDO detection | `bisindo-service/` | `http://localhost:5000` |
-| AI chatbot | `MyChatBot/` | `http://localhost:8000` |
+| Mobile API | `mobile/backend/` | `http://localhost:3000/api/v1` |
+| BISINDO detection | `mobile/bisindo-service/` | `http://localhost:5000` |
+| AI chatbot | `mobile/MyChatBot/` | `http://localhost:8000` |
 
-Configure the chatbot provider credentials in `MyChatBot/.env`. For a USB-connected Android device with debugging enabled, forward the three service ports before launching Flutter.
+Configure the chatbot provider credentials in `mobile/MyChatBot/.env`. For a USB-connected Android device with debugging enabled, forward the three service ports before launching Flutter.
 
 ```sh
 adb reverse tcp:3000 tcp:3000
 adb reverse tcp:5000 tcp:5000
 adb reverse tcp:8000 tcp:8000
 
-cd Frontend/hearo_app
+cd mobile/hearo_app
 flutter pub get
 flutter run
 ```
@@ -75,14 +75,14 @@ Use a disposable local database for the demo seed. Generate your own JWT secrets
 
 ### Web
 
-Follow the [web setup guide](HearoWeb/README.md) to configure the Laravel database, run migrations, and start the Vite frontend. The frontend reads the Laravel API address from `VITE_API_BASE_URL`.
+Follow the [web setup guide](web/README.md) to configure the Laravel database, run migrations, and start the Vite frontend. The frontend reads the Laravel API address from `VITE_API_BASE_URL`.
 
 ### Running Android and web together
 
 The mobile chatbot and Laravel both use port `8000` by default. To run them on the same machine, leave the chatbot on `8000` and start Laravel on `8001`. From the repository root, run:
 
 ```sh
-cd HearoWeb/backend
+cd web/backend
 php artisan serve --port=8001
 ```
 

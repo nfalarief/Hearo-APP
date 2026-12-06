@@ -110,13 +110,16 @@ latihan perbaikan kalimat, dan dashboard pemantauan dalam satu platform.
 - Composer
 - MySQL 8 (atau MariaDB)
 
+Jalankan setiap bagian dari root repo di terminal terpisah.
+
 ### 1. Backend Laravel
 
 ```bash
-cd backend
+cd web/backend
 
 composer install
-cp .env.example .env
+mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
+test -f .env || cp .env.example .env
 php artisan key:generate
 ```
 
@@ -144,10 +147,10 @@ API berjalan di `http://127.0.0.1:8000/api`.
 ### 2. Frontend React
 
 ```bash
-cd frontend
+cd web/frontend
 
-npm install
-cp .env.example .env
+npm ci
+test -f .env || cp .env.example .env
 ```
 
 Isi `frontend/.env`:

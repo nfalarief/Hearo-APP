@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-// Mengambil data siswa beserta data orang tuanya
-$siswa = Siswa::with('orangTua')->find($request->id_siswa);
 
 class Kuis extends Controller
 {
