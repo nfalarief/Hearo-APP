@@ -31,7 +31,7 @@ The web platform uses React, Vite, and Tailwind CSS for the interface and Larave
 
 | Directory | Contents |
 | --- | --- |
-| [mobile/hearo_app](mobile/hearo_app/) | Flutter Android client. Its [API configuration](mobile/hearo_app/lib/services/api_service.dart) defines the addresses for the mobile API, sign detection service, and chatbot. |
+| [mobile/frontend](mobile/frontend/) | Flutter Android client. Its [API configuration](mobile/frontend/lib/services/api_service.dart) defines the addresses for the mobile API, sign detection service, and chatbot. |
 | [mobile/backend](mobile/backend/) | Next.js API for mobile accounts, profiles, learning progress, and other app data. Uses Prisma, MySQL, and JWT authentication. |
 | [mobile/bisindo-service](mobile/bisindo-service/) | Flask service for image inference, including YOLO model weights for BISINDO alphabet recognition. |
 | [mobile/MyChatBot](mobile/MyChatBot/) | FastAPI chatbot service and model provider integration. |
@@ -66,7 +66,7 @@ adb reverse tcp:3000 tcp:3000
 adb reverse tcp:5000 tcp:5000
 adb reverse tcp:8000 tcp:8000
 
-cd mobile/hearo_app
+cd mobile/frontend
 flutter pub get
 flutter run
 ```

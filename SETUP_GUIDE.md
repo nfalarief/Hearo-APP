@@ -12,7 +12,7 @@ Dokumen ini menjelaskan alur lengkap menjalankan seluruh komponen **Hearo AI** d
 | Backend API | `mobile/backend/` | Next.js + Prisma + JWT | `3000` |
 | AI Deteksi Isyarat | `mobile/bisindo-service/` | Python Flask + YOLOv8 | `5000` |
 | AI Chatbot | `mobile/MyChatBot/` | Python FastAPI + OpenAI | `8000` |
-| Aplikasi Mobile | `mobile/hearo_app/` | Flutter (Android) | — |
+| Aplikasi Mobile | `mobile/frontend/` | Flutter (Android) | — |
 
 ---
 
@@ -94,7 +94,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 Chatbot aktif di `http://127.0.0.1:8000` (Swagger docs: `http://127.0.0.1:8000/docs`).
 
-### Langkah 6 — Jalankan Aplikasi Mobile Flutter (`mobile/hearo_app/`)
+### Langkah 6 — Jalankan Aplikasi Mobile Flutter (`mobile/frontend/`)
 1. Aktifkan **Developer Options** dan **USB Debugging** di HP Android, lalu sambungkan kabel USB dan tekan **Allow** pada pop-up izin debugging di layar HP.
 2. Buka terminal baru dan aktifkan port forwarding USB (`adb reverse`):
    ```powershell
@@ -122,7 +122,7 @@ Secara default, aplikasi mobile memakai `localhost` dengan bantuan `adb reverse`
 
 1. **Dalam Satu Jaringan Wi-Fi (Testing Bersama):**
    - Cek IP lokal laptop Anda (misalnya `192.168.1.15` lewat perintah `ipconfig`).
-   - Ubah `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `mobile/hearo_app/lib/services/api_service.dart` dari `localhost` ke IP laptop tersebut:
+   - Ubah `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `mobile/frontend/lib/services/api_service.dart` dari `localhost` ke IP laptop tersebut:
      ```dart
      static const String baseUrl = 'http://192.168.1.15:3000/api/v1';
      static const String aiBaseUrl = 'http://192.168.1.15:5000';
@@ -140,4 +140,4 @@ Secara default, aplikasi mobile memakai `localhost` dengan bantuan `adb reverse`
    cd mobile\hearo_app
    flutter build apk --release
    ```
-   Bagikan file hasil build di `mobile/hearo_app/build/app/outputs/flutter-apk/app-release.apk`.
+   Bagikan file hasil build di `mobile/frontend/build/app/outputs/flutter-apk/app-release.apk`.
