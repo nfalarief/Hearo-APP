@@ -12,10 +12,12 @@ class SignScreen extends StatefulWidget {
   State<SignScreen> createState() => _SignScreenState();
 }
 
-class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
+class _SignScreenState extends State<SignScreen>
+    with WidgetsBindingObserver {
   bool isSignToSpeech = true;
   bool showSignResult = false;
   bool isDetecting = false;
+
   String? detectedText;
   String? errorMessage;
 
@@ -38,6 +40,7 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final controller = _cameraController;
+
     if (controller == null || !controller.value.isInitialized) {
       if (state == AppLifecycleState.resumed) {
         _initCamera();
@@ -57,21 +60,27 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
   Future<void> _initCamera() async {
     try {
       _cameras = await availableCameras();
+
       if (_cameras.isEmpty) {
         if (!mounted) return;
+
         setState(() {
           _cameraError = 'Kamera tidak ditemukan di perangkat.';
         });
         return;
       }
+
       if (_selectedCameraIndex >= _cameras.length) {
         _selectedCameraIndex = 0;
       }
+
       await _startCamera(_cameras[_selectedCameraIndex]);
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
-        _cameraError = 'Izin kamera ditolak atau kamera sedang dipakai.';
+        _cameraError =
+            'Izin kamera ditolak atau kamera sedang dipakai.';
       });
     }
   }
@@ -79,6 +88,7 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
   Future<void> _startCamera(CameraDescription camera) async {
     final previous = _cameraController;
     _cameraController = null;
+
     if (previous != null) {
       await previous.dispose();
     }
@@ -88,20 +98,24 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
       ResolutionPreset.medium,
       enableAudio: false,
     );
+
     _cameraController = controller;
 
     try {
       await controller.initialize();
+
       if (!mounted) {
         await controller.dispose();
         return;
       }
+
       setState(() {
         _isCameraReady = true;
         _cameraError = null;
       });
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
         _isCameraReady = false;
         _cameraError = 'Tidak dapat membuka kamera: $e';
@@ -119,12 +133,13 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
   // AMBIL FRAME KAMERA & KIRIM KE BISINDO AI
   Future<void> _startTranslation() async {
     if (isDetecting) return;
+
     final controller = _cameraController;
+
     if (controller == null || !controller.value.isInitialized) {
       setState(() {
         showSignResult = true;
         errorMessage = 'Kamera belum siap.';
-        detectedText = null;
       });
       return;
     }
@@ -138,44 +153,70 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
     try {
       final file = await controller.takePicture();
       final bytes = await file.readAsBytes();
+
       final result = await ApiService.detectSign(bytes);
 
       if (!mounted) return;
+
       if (result.success) {
-        final detections = (result.data['detections'] as List?) ?? [];
+        final detections =
+            (result.data['detections'] as List?) ?? [];
+
         final bisindoOnly = detections
             .where((d) => d['kind'] == 'bisindo')
             .toList();
-        final chosen = bisindoOnly.isNotEmpty ? bisindoOnly : detections;
+
+        final chosen =
+            bisindoOnly.isNotEmpty ? bisindoOnly : detections;
 
         if (chosen.isEmpty) {
+          // Tidak ada huruf baru.
+          // Hasil sebelumnya tetap dipertahankan.
           setState(() {
-            detectedText = 'Tidak ada isyarat terdeteksi';
             isDetecting = false;
           });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Tidak ada isyarat yang terdeteksi.',
+              ),
+              duration: Duration(seconds: 2),
+            ),
+          );
         } else {
-          final summary = chosen.map((d) {
-            final label = d['label'];
-            final conf = ((d['confidence'] as num) * 100).toStringAsFixed(0);
-            return '$label ($conf%)';
-          }).join(', ');
+          // AMBIL HURUF DARI HASIL DETEKSI AI
+          final newLetters = chosen
+              .map(
+                (d) => d['label']
+                    ?.toString()
+                    .trim()
+                    .toUpperCase() ?? '',
+              )
+              .where((label) => label.isNotEmpty)
+              .join();
+
           setState(() {
-            detectedText = summary;
+            if (newLetters.isNotEmpty) {
+              // TAMBAHKAN HURUF BARU KE HASIL SEBELUMNYA
+              detectedText =
+                  '${detectedText ?? ''}$newLetters';
+            }
+
             isDetecting = false;
           });
         }
       } else {
         setState(() {
           errorMessage = result.errorMessage;
-          detectedText = null;
           isDetecting = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
         errorMessage = 'Gagal mengambil gambar kamera.';
-        detectedText = null;
         isDetecting = false;
       });
     }
@@ -184,10 +225,14 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
   // FLIP CAMERA
   Future<void> _flipCamera() async {
     if (_cameras.length < 2) return;
-    _selectedCameraIndex = (_selectedCameraIndex + 1) % _cameras.length;
+
+    _selectedCameraIndex =
+        (_selectedCameraIndex + 1) % _cameras.length;
+
     setState(() {
       _isCameraReady = false;
     });
+
     await _startCamera(_cameras[_selectedCameraIndex]);
   }
 
@@ -263,7 +308,8 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: Colors.transparent,
-                                borderRadius: BorderRadius.circular(7),
+                                borderRadius:
+                                    BorderRadius.circular(7),
                                 border: Border.all(
                                   color: Colors.white.withOpacity(0.8),
                                   width: 1,
@@ -386,10 +432,9 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final imageWidth =
-                        (constraints.maxWidth - 44)
-                            .clamp(0.0, 340.0)
-                            .toDouble();
+                    final imageWidth = (constraints.maxWidth - 44)
+                        .clamp(0.0, 340.0)
+                        .toDouble();
 
                     return SingleChildScrollView(
                       child: Column(
@@ -419,7 +464,8 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
                               children: [
                                 if (_isCameraReady &&
                                     _cameraController != null &&
-                                    _cameraController!.value.isInitialized)
+                                    _cameraController!
+                                        .value.isInitialized)
                                   ClipRect(
                                     child: FittedBox(
                                       fit: BoxFit.cover,
@@ -431,7 +477,8 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
                                                 .value.previewSize?.width ??
                                             imageWidth,
                                         child: CameraPreview(
-                                            _cameraController!),
+                                          _cameraController!,
+                                        ),
                                       ),
                                     ),
                                   )
@@ -695,10 +742,14 @@ class _SignScreenState extends State<SignScreen> with WidgetsBindingObserver {
   Widget _buildTranslationResult() {
     final statusLabel = isDetecting
         ? 'Mendeteksi gerakan isyarat...'
-        : (errorMessage != null ? 'Terjadi kendala' : 'Hasil deteksi AI:');
+        : (errorMessage != null
+            ? 'Terjadi kendala'
+            : 'Hasil deteksi AI:');
+
     final resultText = isDetecting
         ? 'Memproses frame...'
-        : (errorMessage ?? 'Sign result: "${detectedText ?? '-'}"');
+        : (errorMessage ??
+            'Sign result: "${detectedText ?? '-'}"');
 
     return Column(
       key: const ValueKey('translation_result'),
