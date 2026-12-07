@@ -69,4 +69,7 @@ web/build/
 /web/frontend/dist/
 # Misc
 *.pem
+.venv/
+venv/
+__pycache__/
 # End of .gitignore

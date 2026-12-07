@@ -1,6 +1,24 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:gif_view/gif_view.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import 'package:video_player/video_player.dart';
+
+class _SignFrame {
+  final String label;
+  final String word;
+  final String assetPath;
+
+  const _SignFrame({
+    required this.label,
+    required this.word,
+    required this.assetPath,
+  });
+}
+
+enum _AnimationMode { none, video, gif, sequence }
 
 class SpeachScreen extends StatefulWidget {
   const SpeachScreen({super.key});
@@ -15,17 +33,29 @@ class _SpeachScreenState extends State<SpeachScreen> {
 
   final FocusNode _textFocusNode = FocusNode();
 
-  // VIDEO CONTROLLER
+  // SPEECH TO TEXT (VOICE NOTE)
+  final SpeechToText _speechToText = SpeechToText();
+  bool _speechInitialized = false;
+  bool _isListening = false;
+  String? _speechLocaleId;
+  String _liveRecognizedWords = '';
+  bool _hasConvertedCurrentUtterance = false;
+  double _soundLevel = 0.0;
+
+  // VIDEO CONTROLLER (FALLBACK FRASA KHUSUS)
   late final VideoPlayerController _videoController;
   late final Future<void> _videoInitialization;
 
-  String? _videoError;
+  // STATE ANIMASI KATA -> ISYARAT
+  _AnimationMode _animationMode = _AnimationMode.none;
+  String? _activeGifAsset;
+  String? _activeGifLabel;
+  List<_SignFrame> _signFrames = [];
+  int _currentFrameIndex = 0;
+  bool _isPlayingSequence = false;
+  Timer? _sequenceTimer;
 
-  // STATUS ANIMASI
-  bool _isLoadingAnimation = false;
-  bool _showAnimation = false;
-
-  // HASIL SUARA
+  // HASIL SUARA / TEKS
   String _voiceResult = "Your voice:";
 
   @override
@@ -46,67 +76,360 @@ class _SpeachScreenState extends State<SpeachScreen> {
       await _videoController.initialize();
       await _videoController.setLooping(true);
     } catch (e) {
-      _videoError = e.toString();
+      debugPrint('Video init error: $e');
     }
+  }
+
+  Future<bool> _ensureSpeechInitialized() async {
+    if (_speechInitialized) return true;
+
+    final available = await _speechToText.initialize(
+      onStatus: (status) {
+        if (!mounted) return;
+        if (status == 'notListening' || status == 'done') {
+          final pendingText = _liveRecognizedWords.trim();
+          final shouldConvert =
+              pendingText.isNotEmpty && !_hasConvertedCurrentUtterance;
+          setState(() {
+            _isListening = false;
+            _soundLevel = 0.0;
+          });
+          if (shouldConvert) {
+            _hasConvertedCurrentUtterance = true;
+            _convertTextToSign(pendingText);
+          }
+        }
+      },
+      onError: (error) {
+        if (!mounted) return;
+        setState(() {
+          _isListening = false;
+          _soundLevel = 0.0;
+        });
+
+        String message = 'Gagal mengenali suara (${error.errorMsg}).';
+        if (error.errorMsg == 'error_no_match' ||
+            error.errorMsg == 'error_speech_timeout') {
+          message = 'Suara tidak terdeteksi, coba bicara lebih dekat ke mikrofon.';
+        } else if (error.errorMsg == 'error_permission') {
+          message = 'Izin mikrofon ditolak. Aktifkan izin mikrofon di Pengaturan HP.';
+        } else if (error.errorMsg == 'error_network' ||
+            error.errorMsg == 'error_network_timeout') {
+          message = 'Koneksi internet bermasalah untuk pengenalan suara.';
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      },
+    );
+
+    if (available) {
+      _speechInitialized = true;
+      try {
+        final locales = await _speechToText.locales();
+        for (final locale in locales) {
+          final id = locale.localeId.toLowerCase();
+          if (id == 'id_id' || id == 'id-id' || id.startsWith('id')) {
+            _speechLocaleId = locale.localeId;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    return available;
   }
 
   @override
   void dispose() {
+    _sequenceTimer?.cancel();
+    _speechToText.cancel();
     _voiceTextController.dispose();
     _textFocusNode.dispose();
     _videoController.dispose();
     super.dispose();
   }
 
-  // MENJALANKAN ANIMASI MICROPHONE
-  Future<void> _startAnimation() async {
-    if (_isLoadingAnimation) return;
-
-    setState(() {
-      _isLoadingAnimation = true;
-      _showAnimation = false;
-      _voiceResult = "Your voice:";
-    });
-
-    // SIMULASI PROSES LOADING
-    await Future.delayed(
-      const Duration(milliseconds: 1500),
-    );
-
-    if (!mounted) return;
-
-    // MENUNGGU VIDEO SIAP
-    await _videoInitialization;
-
-    if (!mounted) return;
-
-    if (!_videoController.value.isInitialized) {
+  // VOICE NOTE: MULAI / HENTIKAN MENDENGARKAN
+  Future<void> _toggleVoiceNote() async {
+    if (_isListening) {
+      await _speechToText.stop();
+      if (!mounted) return;
+      final pendingText = _liveRecognizedWords.trim();
       setState(() {
-        _isLoadingAnimation = false;
+        _isListening = false;
+        _soundLevel = 0.0;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Video gagal dimuat: ${_videoError ?? "Periksa file MP4"}',
-          ),
-        ),
-      );
-
+      if (pendingText.isNotEmpty && !_hasConvertedCurrentUtterance) {
+        _hasConvertedCurrentUtterance = true;
+        await _convertTextToSign(pendingText);
+      }
       return;
     }
 
-    // MEMUTAR VIDEO DARI AWAL
-    await _videoController.seekTo(Duration.zero);
-    await _videoController.play();
+    FocusScope.of(context).unfocus();
+    _stopCurrentAnimation();
 
+    final available = await _ensureSpeechInitialized();
     if (!mounted) return;
 
+    if (!available) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Layanan Speech Recognition tidak tersedia atau izin mikrofon belum diberikan.',
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() {
-      _isLoadingAnimation = false;
-      _showAnimation = true;
-      _voiceResult = 'Your voice: "How are you today?"';
+      _isListening = true;
+      _liveRecognizedWords = '';
+      _hasConvertedCurrentUtterance = false;
+      _soundLevel = 0.0;
+      _voiceResult = 'Listening... Silakan bicara';
     });
+
+    try {
+      await _speechToText.listen(
+        onResult: (result) {
+          if (!mounted) return;
+          final words = result.recognizedWords;
+          _liveRecognizedWords = words;
+
+          setState(() {
+            if (words.isNotEmpty) {
+              _voiceTextController.value = TextEditingValue(
+                text: words,
+                selection: TextSelection.collapsed(offset: words.length),
+              );
+              _voiceResult = 'Your voice: "$words"';
+            }
+          });
+
+          if (result.finalResult &&
+              words.trim().isNotEmpty &&
+              !_hasConvertedCurrentUtterance) {
+            _hasConvertedCurrentUtterance = true;
+            setState(() {
+              _isListening = false;
+              _soundLevel = 0.0;
+            });
+            _convertTextToSign(words);
+          }
+        },
+        onSoundLevelChange: (level) {
+          if (!mounted || !_isListening) return;
+          setState(() {
+            _soundLevel = level;
+          });
+        },
+        listenOptions: SpeechListenOptions(
+          listenMode: ListenMode.dictation,
+          partialResults: true,
+          cancelOnError: true,
+          localeId: _speechLocaleId,
+          listenFor: const Duration(seconds: 30),
+          pauseFor: const Duration(seconds: 3),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isListening = false;
+        _soundLevel = 0.0;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Tidak dapat memulai mikrofon: $e')),
+      );
+    }
+  }
+
+  void _stopCurrentAnimation() {
+    _sequenceTimer?.cancel();
+    _sequenceTimer = null;
+    if (_videoController.value.isInitialized &&
+        _videoController.value.isPlaying) {
+      _videoController.pause();
+    }
+    _isPlayingSequence = false;
+  }
+
+  // MENGUBAH KATA / SUARA MENJADI ANIMASI BAHASA ISYARAT
+  Future<void> _convertTextToSign(String rawText) async {
+    final text = rawText.trim();
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ketik kata atau rekam suara terlebih dahulu.'),
+        ),
+      );
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    _stopCurrentAnimation();
+
+    final normalized = text
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    // Frasa dengan aset GIF/Video khusus
+    if (normalized == 'selamat siang') {
+      setState(() {
+        _voiceResult = 'Your voice: "$text"';
+        _animationMode = _AnimationMode.gif;
+        _activeGifAsset = 'assets/images/intermediate1.gif';
+        _activeGifLabel = 'Selamat Siang';
+        _signFrames = [];
+      });
+      return;
+    }
+
+    if (normalized == 'siapa namamu' || normalized == 'siapa nama kamu') {
+      setState(() {
+        _voiceResult = 'Your voice: "$text"';
+        _animationMode = _AnimationMode.gif;
+        _activeGifAsset = 'assets/images/intermediate2.gif';
+        _activeGifLabel = 'Siapa Namamu?';
+        _signFrames = [];
+      });
+      return;
+    }
+
+    if (normalized == 'how are you' || normalized == 'how are you today') {
+      await _videoInitialization;
+      if (!mounted) return;
+
+      if (_videoController.value.isInitialized) {
+        await _videoController.seekTo(Duration.zero);
+        await _videoController.play();
+        if (!mounted) return;
+        setState(() {
+          _voiceResult = 'Your voice: "$text"';
+          _animationMode = _AnimationMode.video;
+          _activeGifAsset = null;
+          _signFrames = [];
+        });
+        return;
+      }
+    }
+
+    // Konversi kata menjadi urutan animasi isyarat huruf & angka BISINDO
+    final frames = _buildSignFrames(normalized);
+    if (frames.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Masukkan huruf (A-Z) atau angka (1-10) untuk dianimasikan.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _voiceResult = 'Your voice: "$text"';
+      _animationMode = _AnimationMode.sequence;
+      _activeGifAsset = null;
+      _signFrames = frames;
+      _currentFrameIndex = 0;
+      _isPlayingSequence = true;
+    });
+
+    _startSequencePlayback();
+  }
+
+  List<_SignFrame> _buildSignFrames(String normalizedText) {
+    final frames = <_SignFrame>[];
+    final words = normalizedText.split(' ').where((w) => w.isNotEmpty);
+
+    for (final word in words) {
+      int i = 0;
+      while (i < word.length) {
+        if (i + 1 < word.length && word.substring(i, i + 2) == '10') {
+          frames.add(
+            _SignFrame(
+              label: '10',
+              word: word.toUpperCase(),
+              assetPath: 'assets/images/10.png',
+            ),
+          );
+          i += 2;
+          continue;
+        }
+
+        final ch = word[i];
+        if (RegExp(r'[a-z]').hasMatch(ch) || RegExp(r'[1-9]').hasMatch(ch)) {
+          frames.add(
+            _SignFrame(
+              label: ch.toUpperCase(),
+              word: word.toUpperCase(),
+              assetPath: 'assets/images/$ch.png',
+            ),
+          );
+        }
+        i++;
+      }
+    }
+
+    return frames;
+  }
+
+  void _startSequencePlayback() {
+    _sequenceTimer?.cancel();
+    if (_signFrames.isEmpty) return;
+
+    _sequenceTimer = Timer.periodic(
+      const Duration(milliseconds: 800),
+      (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
+        if (_currentFrameIndex < _signFrames.length - 1) {
+          setState(() {
+            _currentFrameIndex++;
+          });
+        } else {
+          timer.cancel();
+          setState(() {
+            _isPlayingSequence = false;
+          });
+        }
+      },
+    );
+  }
+
+  void _toggleSequencePlayPause() {
+    if (_signFrames.isEmpty) return;
+    if (_isPlayingSequence) {
+      _sequenceTimer?.cancel();
+      setState(() {
+        _isPlayingSequence = false;
+      });
+    } else {
+      if (_currentFrameIndex >= _signFrames.length - 1) {
+        _currentFrameIndex = 0;
+      }
+      setState(() {
+        _isPlayingSequence = true;
+      });
+      _startSequencePlayback();
+    }
+  }
+
+  void _replaySequence() {
+    if (_signFrames.isEmpty) return;
+    _sequenceTimer?.cancel();
+    setState(() {
+      _currentFrameIndex = 0;
+      _isPlayingSequence = true;
+    });
+    _startSequencePlayback();
   }
 
   @override
@@ -282,14 +605,18 @@ class _SpeachScreenState extends State<SpeachScreen> {
                             alignment: Alignment.center,
 
                             // PADDING HANYA UNTUK INSTRUKSI
-                            padding: _showAnimation
+                            padding: _animationMode == _AnimationMode.video ||
+                                    _animationMode == _AnimationMode.gif
                                 ? EdgeInsets.zero
                                 : const EdgeInsets.symmetric(
                                     horizontal: 15,
+                                    vertical: 12,
                                   ),
 
                             decoration: BoxDecoration(
-                              color: const Color(0xFFD9D9D9),
+                              color: _animationMode == _AnimationMode.sequence
+                                  ? const Color(0xFFF2F8FD)
+                                  : const Color(0xFFD9D9D9),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: Colors.black12,
@@ -304,21 +631,9 @@ class _SpeachScreenState extends State<SpeachScreen> {
                               ],
                             ),
 
-                            child: _isLoadingAnimation
-                                ? _buildLoadingAnimation()
-                                : _showAnimation
-                                    ? _buildSpeechAnimation()
-                                    : const Text(
-                                        'Tap the microphone to use your voice,\n'
-                                        'or type in the box to use text.',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Colors.black,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          height: 1.3,
-                                        ),
-                                      ),
+                            child: _isListening
+                                ? _buildListeningAnimation()
+                                : _buildAnimationContent(),
                           ),
 
                           const SizedBox(height: 42),
@@ -384,7 +699,10 @@ class _SpeachScreenState extends State<SpeachScreen> {
                                     controller: _voiceTextController,
                                     focusNode: _textFocusNode,
                                     keyboardType: TextInputType.text,
-                                    textInputAction: TextInputAction.done,
+                                    textInputAction: TextInputAction.send,
+                                    onSubmitted: (value) {
+                                      _convertTextToSign(value);
+                                    },
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: Colors.black87,
@@ -410,7 +728,7 @@ class _SpeachScreenState extends State<SpeachScreen> {
                                     _textFocusNode.requestFocus();
                                   },
                                   child: Container(
-                                    width: 42,
+                                    width: 36,
                                     height: 30,
                                     decoration: BoxDecoration(
                                       color: Colors.white,
@@ -419,7 +737,31 @@ class _SpeachScreenState extends State<SpeachScreen> {
                                     child: const Icon(
                                       Icons.keyboard,
                                       color: Color(0xFFBDBDBD),
-                                      size: 25,
+                                      size: 22,
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(width: 4),
+
+                                // TOMBOL KONVERSI TEKS KE ANIMASI
+                                GestureDetector(
+                                  onTap: () {
+                                    _convertTextToSign(
+                                      _voiceTextController.text,
+                                    );
+                                  },
+                                  child: Container(
+                                    width: 34,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0067B8),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: const Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: Colors.white,
+                                      size: 22,
                                     ),
                                   ),
                                 ),
@@ -489,14 +831,28 @@ class _SpeachScreenState extends State<SpeachScreen> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      // TOMBOL MICROPHONE
+                      // TOMBOL MICROPHONE (VOICE NOTE)
                       Center(
                         child: GestureDetector(
-                          onTap: _startAnimation,
-                          child: const Icon(
-                            Icons.mic,
-                            color: Colors.white,
-                            size: 48,
+                          onTap: _toggleVoiceNote,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: _isListening ? 66 : 58,
+                            height: _isListening ? 66 : 58,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _isListening
+                                  ? const Color(0xFFD9534F)
+                                  : Colors.white.withValues(alpha: 0.16),
+                              border: _isListening
+                                  ? Border.all(color: Colors.white, width: 2)
+                                  : null,
+                            ),
+                            child: Icon(
+                              _isListening ? Icons.stop_rounded : Icons.mic,
+                              color: Colors.white,
+                              size: _isListening ? 38 : 42,
+                            ),
                           ),
                         ),
                       ),
@@ -552,30 +908,297 @@ class _SpeachScreenState extends State<SpeachScreen> {
   }
 
   // =================================
-  // LOADING ANIMATION
+  // LISTENING ANIMATION (VOICE NOTE)
   // =================================
-  Widget _buildLoadingAnimation() {
+  Widget _buildListeningAnimation() {
+    final normalizedLevel = (_soundLevel.clamp(0.0, 10.0)) / 10.0;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          width: 78 + (normalizedLevel * 22),
+          height: 78 + (normalizedLevel * 22),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF007EDA).withValues(alpha: 0.18),
+          ),
+          child: Center(
+            child: Container(
+              width: 62,
+              height: 62,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0xFF007EDA),
+              ),
+              child: const Icon(
+                Icons.mic,
+                color: Colors.white,
+                size: 32,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         const Text(
-          "Loading animation...",
+          'Sedang mendengarkan suara...',
           style: TextStyle(
             color: Colors.black87,
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: FontWeight.bold,
           ),
         ),
-
-        const SizedBox(height: 15),
-
-        const SizedBox(
-          width: 30,
-          height: 30,
-          child: CircularProgressIndicator(
-            strokeWidth: 3,
-            color: Color(0xFF007EDA),
+        const SizedBox(height: 6),
+        Text(
+          _liveRecognizedWords.isEmpty
+              ? 'Ucapkan kata atau kalimat sekarang'
+              : '"$_liveRecognizedWords"',
+          textAlign: TextAlign.center,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF0067B8),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Ketuk tombol merah di bawah untuk berhenti',
+          style: TextStyle(
+            color: Colors.black54,
+            fontSize: 11,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // =================================
+  // KONTEN ANIMASI ISYARAT
+  // =================================
+  Widget _buildAnimationContent() {
+    switch (_animationMode) {
+      case _AnimationMode.video:
+        return _buildSpeechAnimation();
+      case _AnimationMode.gif:
+        return _buildGifAnimation();
+      case _AnimationMode.sequence:
+        return _buildSequenceAnimation();
+      case _AnimationMode.none:
+        return const Text(
+          'Tap the microphone to use your voice,\n'
+          'or type in the box to use text.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.black,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            height: 1.3,
+          ),
+        );
+    }
+  }
+
+  Widget _buildGifAnimation() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            color: const Color(0xFFF2F8FD),
+            child: GifView.asset(
+              _activeGifAsset ?? 'assets/images/intermediate1.gif',
+              fit: BoxFit.contain,
+              frameRate: 24,
+              filterQuality: FilterQuality.low,
+            ),
+          ),
+          if (_activeGifLabel != null)
+            Positioned(
+              left: 10,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0067B8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _activeGifLabel!,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSequenceAnimation() {
+    if (_signFrames.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final frame = _signFrames[_currentFrameIndex];
+
+    return Column(
+      children: [
+        // INFO KATA & HURUF AKTIF
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0067B8),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Kata: ${frame.word}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Text(
+              '${_currentFrameIndex + 1} / ${_signFrames.length}',
+              style: const TextStyle(
+                color: Colors.black54,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 6),
+
+        // GAMBAR ANIMASI ISYARAT PER HURUF/ANGKA
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (child, anim) =>
+                FadeTransition(opacity: anim, child: child),
+            child: Column(
+              key: ValueKey('${frame.word}-${frame.label}-$_currentFrameIndex'),
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Image.asset(
+                    frame.assetPath,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.sign_language,
+                      size: 80,
+                      color: Color(0xFF0067B8),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF007EDA),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    frame.label,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 6),
+
+        // PROGRESS CHIP & KONTROL PLAY/REPLAY
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: List.generate(_signFrames.length, (idx) {
+                    final active = idx == _currentFrameIndex;
+                    return GestureDetector(
+                      onTap: () {
+                        _sequenceTimer?.cancel();
+                        setState(() {
+                          _currentFrameIndex = idx;
+                          _isPlayingSequence = false;
+                        });
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? const Color(0xFF0067B8)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: const Color(0xFF0067B8).withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          _signFrames[idx].label,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: active
+                                ? Colors.white
+                                : const Color(0xFF0067B8),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: _toggleSequencePlayPause,
+              child: Icon(
+                _isPlayingSequence
+                    ? Icons.pause_circle_filled
+                    : Icons.play_circle_filled,
+                color: const Color(0xFF0067B8),
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 4),
+            InkWell(
+              onTap: _replaySequence,
+              child: const Icon(
+                Icons.replay_circle_filled,
+                color: Color(0xFF007EDA),
+                size: 26,
+              ),
+            ),
+          ],
         ),
       ],
     );

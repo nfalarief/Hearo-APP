@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import 'voice_panduan_screen.dart';
 import '../services/api_service.dart';
 
@@ -14,9 +16,18 @@ class _VoiceScreenState extends State<VoiceScreen> {
   final TextEditingController _replyController =
       TextEditingController();
 
-  // STATUS MIKROFON
-  bool _isListening = true;
-  String _statusText = "Sedang mendengarkan.....";
+  // TEXT TO SPEECH
+  final FlutterTts _flutterTts = FlutterTts();
+  bool _isSpeaking = false;
+  bool _ttsInitialized = false;
+
+  // SPEECH TO TEXT (REKAM SUARA -> KATA)
+  final SpeechToText _speechToText = SpeechToText();
+  bool _speechInitialized = false;
+  bool _isListening = false;
+  String? _speechLocaleId;
+  String _recognizedSpeech = '';
+  String _statusText = "Ketuk mikrofon untuk merekam suara";
 
   // QUICK PHRASES dari API
   List<String> _quickPhrases = [];
@@ -25,7 +36,62 @@ class _VoiceScreenState extends State<VoiceScreen> {
   @override
   void initState() {
     super.initState();
+    _initTts();
     _loadQuickPhrases();
+  }
+
+  Future<void> _initTts() async {
+    try {
+      await _flutterTts.awaitSpeakCompletion(true);
+      final isIdAvailable = await _flutterTts.isLanguageAvailable("id-ID");
+      if (isIdAvailable == true || isIdAvailable == 1) {
+        await _flutterTts.setLanguage("id-ID");
+      } else {
+        await _flutterTts.setLanguage("en-US");
+      }
+      await _flutterTts.setSpeechRate(0.5);
+      await _flutterTts.setVolume(1.0);
+      await _flutterTts.setPitch(1.0);
+
+      _flutterTts.setStartHandler(() {
+        if (!mounted) return;
+        setState(() {
+          _isSpeaking = true;
+        });
+      });
+
+      _flutterTts.setCompletionHandler(() {
+        if (!mounted) return;
+        setState(() {
+          _isSpeaking = false;
+          _statusText = _isListening
+              ? "Sedang mendengarkan....."
+              : "Selesai disuarakan";
+        });
+      });
+
+      _flutterTts.setCancelHandler(() {
+        if (!mounted) return;
+        setState(() {
+          _isSpeaking = false;
+          _statusText = _isListening
+              ? "Sedang mendengarkan....."
+              : "Pemutaran dihentikan";
+        });
+      });
+
+      _flutterTts.setErrorHandler((msg) {
+        if (!mounted) return;
+        setState(() {
+          _isSpeaking = false;
+          _statusText = "Gagal menyuarakan teks: $msg";
+        });
+      });
+
+      _ttsInitialized = true;
+    } catch (e) {
+      debugPrint('TTS init error: $e');
+    }
   }
 
   // LOAD QUICK PHRASES DARI BACKEND
@@ -60,25 +126,195 @@ class _VoiceScreenState extends State<VoiceScreen> {
     );
   }
 
-  // MENGUBAH STATUS MIKROFON
-  void _toggleMicrophone() {
-    setState(() {
-      _isListening = !_isListening;
+  Future<bool> _ensureSpeechInitialized() async {
+    if (_speechInitialized) return true;
 
-      if (_isListening) {
-        _statusText = "Sedang mendengarkan.....";
-      } else {
-        _statusText = "Mikrofon dijeda";
-      }
-    });
+    final available = await _speechToText.initialize(
+      onStatus: (status) {
+        if (!mounted) return;
+        if (status == 'notListening' || status == 'done') {
+          setState(() {
+            _isListening = false;
+            if (!_isSpeaking) {
+              _statusText = _recognizedSpeech.isNotEmpty
+                  ? "Selesai merekam suara"
+                  : "Ketuk mikrofon untuk merekam suara";
+            }
+          });
+        }
+      },
+      onError: (error) {
+        if (!mounted) return;
+        String message = 'Gagal mengenali suara (${error.errorMsg})';
+        if (error.errorMsg == 'error_no_match' ||
+            error.errorMsg == 'error_speech_timeout') {
+          message = 'Suara tidak terdengar jelas, coba lagi.';
+        } else if (error.errorMsg == 'error_permission') {
+          message = 'Izin mikrofon ditolak. Aktifkan di Pengaturan HP.';
+        } else if (error.errorMsg == 'error_network' ||
+            error.errorMsg == 'error_network_timeout') {
+          message = 'Koneksi internet bermasalah untuk pengenalan suara.';
+        }
+
+        setState(() {
+          _isListening = false;
+          _statusText = message;
+        });
+      },
+    );
+
+    if (available) {
+      _speechInitialized = true;
+      try {
+        final locales = await _speechToText.locales();
+        for (final locale in locales) {
+          final id = locale.localeId.toLowerCase();
+          if (id == 'id_id' || id == 'id-id' || id.startsWith('id')) {
+            _speechLocaleId = locale.localeId;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    return available;
   }
 
-  // SIMULASI TOMBOL SUARAKAN
-  void _simulateAudio() {
+  // REKAM SUARA MENJADI KATA-KATA (STT)
+  Future<void> _toggleMicrophone() async {
+    if (_isListening) {
+      await _speechToText.stop();
+      if (!mounted) return;
+      setState(() {
+        _isListening = false;
+        _statusText = _recognizedSpeech.isNotEmpty
+            ? "Selesai merekam suara"
+            : "Mikrofon dijeda";
+      });
+      return;
+    }
+
+    if (_isSpeaking) {
+      await _flutterTts.stop();
+    }
+
+    final available = await _ensureSpeechInitialized();
+    if (!mounted) return;
+
+    if (!available) {
+      setState(() {
+        _statusText = "Izin mikrofon atau layanan suara tidak tersedia";
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Layanan pengenalan suara tidak tersedia atau izin mikrofon ditolak.',
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() {
-      _statusText =
-          "Simulasi audio saja, tidak ada pemutaran langsung";
+      _isListening = true;
+      _statusText = "Sedang mendengarkan.....";
     });
+
+    try {
+      await _speechToText.listen(
+        onResult: (result) {
+          if (!mounted) return;
+          setState(() {
+            if (result.recognizedWords.isNotEmpty) {
+              _recognizedSpeech = result.recognizedWords;
+            }
+            if (result.finalResult) {
+              _isListening = false;
+              _statusText = _recognizedSpeech.isNotEmpty
+                  ? "Selesai merekam suara"
+                  : "Suara tidak terdeteksi";
+            }
+          });
+        },
+        listenOptions: SpeechListenOptions(
+          listenMode: ListenMode.dictation,
+          partialResults: true,
+          cancelOnError: true,
+          localeId: _speechLocaleId,
+          listenFor: const Duration(seconds: 30),
+          pauseFor: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isListening = false;
+        _statusText = "Gagal memulai mikrofon: $e";
+      });
+    }
+  }
+
+  // SUARAKAN TEKS MENJADI AUDIO (TTS)
+  Future<void> _speakReply() async {
+    if (_isSpeaking) {
+      await _flutterTts.stop();
+      if (!mounted) return;
+      setState(() {
+        _isSpeaking = false;
+        _statusText = _isListening
+            ? "Sedang mendengarkan....."
+            : "Pemutaran dihentikan";
+      });
+      return;
+    }
+
+    final text = _replyController.text.trim();
+    if (text.isEmpty) {
+      setState(() {
+        _statusText = "Masukkan kata atau pilih frasa terlebih dahulu";
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ketik atau pilih kata dulu sebelum menekan SUARAKAN.'),
+        ),
+      );
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    if (!_ttsInitialized) {
+      await _initTts();
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isSpeaking = true;
+      _statusText = 'Menyuarakan: "$text"';
+    });
+
+    try {
+      final result = await _flutterTts.speak(text);
+      if (!mounted) return;
+
+      if (result != 1) {
+        setState(() {
+          _isSpeaking = false;
+          _statusText = "Gagal memutar suara pada perangkat ini";
+        });
+      } else {
+        setState(() {
+          _isSpeaking = false;
+          _statusText = 'Selesai disuarakan: "$text"';
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSpeaking = false;
+        _statusText = "Terjadi kesalahan audio: $e";
+      });
+    }
   }
 
   // MEMASUKKAN FRASE CEPAT KE KOLOM BALASAN
@@ -93,6 +329,8 @@ class _VoiceScreenState extends State<VoiceScreen> {
 
   @override
   void dispose() {
+    _speechToText.cancel();
+    _flutterTts.stop();
     _replyController.dispose();
     super.dispose();
   }
@@ -242,36 +480,62 @@ Align(
                           ),
                           child: Column(
                             children: [
-                              const Text(
-                                "Halo, Apa kabar?\nKamu mau pesan apa?",
+                              Text(
+                                _recognizedSpeech.isNotEmpty
+                                    ? _recognizedSpeech
+                                    : (_isListening
+                                        ? "Silakan bicara sekarang..."
+                                        : "Ketuk mikrofon untuk\nmengubah suara jadi teks"),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: _recognizedSpeech.isNotEmpty ? 24 : 20,
                                   fontWeight: FontWeight.bold,
+                                  color: _recognizedSpeech.isNotEmpty
+                                      ? Colors.black87
+                                      : Colors.black54,
                                 ),
                               ),
 
-                              const SizedBox(height: 35),
+                              if (_recognizedSpeech.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                TextButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _recognizedSpeech = '';
+                                      _statusText = _isListening
+                                          ? "Sedang mendengarkan....."
+                                          : "Ketuk mikrofon untuk merekam suara";
+                                    });
+                                  },
+                                  icon: const Icon(Icons.refresh, size: 18),
+                                  label: const Text("Hapus teks"),
+                                ),
+                              ],
+
+                              const SizedBox(height: 25),
 
                               // TOMBOL MICROPHONE
                               GestureDetector(
                                 onTap: _toggleMicrophone,
-                                child: Container(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
                                   width: 90,
                                   height: 90,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0067B8),
+                                    color: _isListening
+                                        ? const Color(0xFFD9534F)
+                                        : const Color(0xFF0067B8),
                                     borderRadius: BorderRadius.circular(35),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(.2),
+                                        color: Colors.black.withValues(alpha: .2),
                                         blurRadius: 8,
                                         offset: const Offset(0, 4),
                                       ),
                                     ],
                                   ),
                                   child: Icon(
-                                    _isListening ? Icons.mic : Icons.mic_off,
+                                    _isListening ? Icons.stop_rounded : Icons.mic,
                                     color: Colors.white,
                                     size: 50,
                                   ),
@@ -356,26 +620,29 @@ Align(
                                 height: 55,
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor:
-                                        const Color(0xFF0067B8),
+                                    backgroundColor: _isSpeaking
+                                        ? const Color(0xFFD9534F)
+                                        : const Color(0xFF0067B8),
                                     shape: RoundedRectangleBorder(
                                       borderRadius:
                                           BorderRadius.circular(16),
                                     ),
                                   ),
-                                  onPressed: _simulateAudio,
+                                  onPressed: _speakReply,
                                   child: Stack(
                                     alignment: Alignment.center,
-                                    children: const [
-                                      // ICON SPEAKER DI KIRI
+                                    children: [
+                                      // ICON SPEAKER / STOP DI KIRI
                                       Align(
                                         alignment: Alignment.centerLeft,
                                         child: Padding(
-                                          padding: EdgeInsets.only(
+                                          padding: const EdgeInsets.only(
                                             left: 8,
                                           ),
                                           child: Icon(
-                                            Icons.volume_up,
+                                            _isSpeaking
+                                                ? Icons.stop_circle_outlined
+                                                : Icons.volume_up,
                                             color: Colors.white,
                                             size: 35,
                                           ),
@@ -385,8 +652,8 @@ Align(
                                       // TULISAN TETAP DI TENGAH
                                       Center(
                                         child: Text(
-                                          "SUARAKAN",
-                                          style: TextStyle(
+                                          _isSpeaking ? "HENTIKAN" : "SUARAKAN",
+                                          style: const TextStyle(
                                             color: Colors.white,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 18,
