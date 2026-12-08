@@ -9,11 +9,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ============================================================
 
 class ApiService {
-  static const String baseUrl = 'http://localhost:3000/api/v1';
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:3000/api/v1',
+  );
   // URL layanan AI BISINDO Flask (untuk HP fisik via USB, jalankan: adb reverse tcp:5000 tcp:5000)
-  static const String aiBaseUrl = 'http://localhost:5000';
+  static const String aiBaseUrl = String.fromEnvironment(
+    'AI_BASE_URL',
+    defaultValue: 'http://localhost:5000',
+  );
   // URL layanan MyChatBot FastAPI (untuk HP fisik via USB, jalankan: adb reverse tcp:8000 tcp:8000)
-  static const String chatbotBaseUrl = 'http://localhost:8000';
+  static const String chatbotBaseUrl = String.fromEnvironment(
+    'CHATBOT_BASE_URL',
+    defaultValue: 'http://localhost:8000',
+  );
 
   // ---- KEY PENYIMPANAN TOKEN ----
   static const String _accessTokenKey = 'access_token';

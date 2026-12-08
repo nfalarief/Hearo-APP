@@ -13,6 +13,7 @@ pnpm-debug.log*
 .env.*
 !/web/backend/.env.example
 !/web/frontend/.env.example
+!/mobile/backend/.env.example
 # Secret keys / certificates
 *.pem
 # Node.js / Next.js (backend)

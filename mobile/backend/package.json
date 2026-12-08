@@ -4,10 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "postinstall": "prisma generate --config=prisma7.config.ts",
+    "prisma:generate": "prisma generate --config=prisma7.config.ts",
+    "build": "prisma generate --config=prisma7.config.ts && next build",
+    "start": "next start -H 0.0.0.0",
     "lint": "eslint",
-    "db:push": "prisma db push",
+    "db:push": "prisma db push --config=prisma7.config.ts",
     "db:seed": "tsx src/lib/seed.ts",
     "test:api": "tsx src/test-api.ts"
   },
