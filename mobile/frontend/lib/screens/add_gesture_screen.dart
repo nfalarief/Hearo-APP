@@ -1,42 +1,52 @@
+
 import 'package:flutter/material.dart';
+
 import 'gesture1_screen.dart';
 import 'gesture2_screen.dart';
 import 'gesture3_screen.dart';
 import 'gesture4_screen.dart';
-import '../services/api_service.dart';
+import 'gesture_record_screen.dart';
+import 'gesture_detail_screen.dart';
 
 class AddGestureScreen extends StatefulWidget {
   const AddGestureScreen({super.key});
+
+  // Koleksi gerakan buatan pengguna.
+  // Data ini bertahan selama aplikasi berjalan.
+  static final List<Map<String, String>> customGestures = [];
+
+  // Tambahkan gerakan baru atau perbarui nama jika videoPath sudah ada.
+  static void addCustomGesture({
+    required String gestureName,
+    required String videoPath,
+  }) {
+    final existingIndex = customGestures.indexWhere(
+      (gesture) => gesture['videoPath'] == videoPath,
+    );
+
+    final newGesture = {
+      'gestureName': gestureName,
+      'videoPath': videoPath,
+    };
+
+    if (existingIndex != -1) {
+      customGestures[existingIndex] = newGesture;
+    } else {
+      customGestures.add(newGesture);
+    }
+  }
 
   @override
   State<AddGestureScreen> createState() => _AddGestureScreenState();
 }
 
 class _AddGestureScreenState extends State<AddGestureScreen> {
-  final List<String> _defaultGestures = [
-    "Kicau Mania",
-    "Atas Bawah Cantik",
-    "Kamu Kepo Sekali",
-    "Putar Badan Dikit",
+  final List<String> gestureList = [
+    'Kicau Mania',
+    'Atas Bawah Cantik',
+    'Kamu Kepo Sekali',
+    'Putar Badan Dikit',
   ];
-
-  List<Map<String, dynamic>> _customGestures = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCustomGestures();
-  }
-
-  Future<void> _loadCustomGestures() async {
-    final result = await ApiService.getGestures();
-    if (!mounted) return;
-    if (result.success && result.data is List) {
-      setState(() {
-        _customGestures = List<Map<String, dynamic>>.from(result.data as List);
-      });
-    }
-  }
 
   void _openGesturePage(BuildContext context, int index) {
     switch (index) {
@@ -78,100 +88,108 @@ class _AddGestureScreenState extends State<AddGestureScreen> {
     }
   }
 
-  void _showCustomGestureDetail(Map<String, dynamic> gesture) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(gesture['gestureName']?.toString() ?? 'Gesture'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (gesture['description'] != null &&
-                gesture['description'].toString().isNotEmpty)
-              Text(gesture['description'].toString()),
-            const SizedBox(height: 8),
-            Text(
-              'Status: ${gesture['status'] ?? 'PENDING'}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ],
+  void _openCustomGesture(int index) {
+    final gesture = AddGestureScreen.customGestures[index];
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => GestureDetailScreen(
+          gestureName: gesture['gestureName']!,
+          videoPath: gesture['videoPath']!,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup'),
-          ),
-        ],
       ),
     );
   }
 
-  void _showAddGestureDialog() {
-    final nameController = TextEditingController();
-    final descController = TextEditingController();
+  Future<void> _openRecordingPage() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const GestureRecordScreen(),
+      ),
+    );
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tambah Gerakan Sendiri'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Nama Gerakan',
-                hintText: 'Contoh: Selamat Pagi',
+    // Perbarui tampilan setelah kembali dari proses rekaman.
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Widget _buildGestureCard({
+    required String gestureName,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 16,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: const Color(0xffD6E9FA),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                'assets/images/orang.png',
+                fit: BoxFit.contain,
               ),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: descController,
-              decoration: const InputDecoration(
-                labelText: 'Deskripsi (opsional)',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final name = nameController.text.trim();
-              if (name.length < 2) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Nama gerakan minimal 2 karakter.'),
-                  ),
-                );
-                return;
-              }
-              Navigator.pop(ctx);
-              final result = await ApiService.addGesture(
-                gestureName: name,
-                description: descController.text.trim().isEmpty
-                    ? null
-                    : descController.text.trim(),
-              );
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    result.success
-                        ? 'Gerakan berhasil diajukan ke server!'
-                        : result.errorMessage ?? 'Gagal menyimpan gerakan.',
-                  ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              gestureName,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 50,
+            child: ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xff0D7DE3),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(25),
                 ),
-              );
-              if (result.success) {
-                _loadCustomGestures();
-              }
-            },
-            child: const Text('Simpan'),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.play_arrow_outlined,
+                    color: Colors.white,
+                    size: 25,
+                  ),
+                  SizedBox(width: 2),
+                  Text(
+                    'View Video',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -180,7 +198,7 @@ class _AddGestureScreenState extends State<AddGestureScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalCount = _defaultGestures.length + _customGestures.length;
+    final customGestures = AddGestureScreen.customGestures;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0076CC),
@@ -207,7 +225,7 @@ class _AddGestureScreenState extends State<AddGestureScreen> {
                       child: Column(
                         children: [
                           Text(
-                            "Sign Collections",
+                            'Sign Collections',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 22,
@@ -216,7 +234,7 @@ class _AddGestureScreenState extends State<AddGestureScreen> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            "Tambahkan Gerakan\nSendiri",
+                            'Tambahkan Gerakan\nSendiri',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white,
@@ -237,108 +255,50 @@ class _AddGestureScreenState extends State<AddGestureScreen> {
             const SizedBox(height: 80),
 
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  bottom: 110,
-                ),
-                itemCount: totalCount,
-                itemBuilder: (context, index) {
-                  final bool isDefault = index < _defaultGestures.length;
-                  final String title = isDefault
-                      ? _defaultGestures[index]
-                      : (_customGestures[index - _defaultGestures.length]
-                                  ['gestureName'] ??
-                              'Gesture')
-                          .toString();
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 18),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  // Empat gerakan bawaan.
+                  ...List.generate(
+                    gestureList.length,
+                    (index) => _buildGestureCard(
+                      gestureName: gestureList[index],
+                      onPressed: () {
+                        _openGesturePage(context, index);
+                      },
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                  ),
+
+                  // Gerakan yang dibuat sendiri.
+                  if (customGestures.isNotEmpty) ...[
+                    const Padding(
+                      padding: EdgeInsets.only(
+                        top: 8,
+                        bottom: 16,
+                        left: 4,
+                      ),
+                      child: Text(
+                        'Gerakan Saya',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 60,
-                          height: 60,
-                          decoration: BoxDecoration(
-                            color: const Color(0xffD6E9FA),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.asset(
-                              'assets/images/orang.png',
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
 
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              if (isDefault) {
-                                _openGesturePage(context, index);
-                              } else {
-                                _showCustomGestureDetail(
-                                  _customGestures[index - _defaultGestures.length],
-                                );
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xff0D7DE3),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(25),
-                              ),
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.play_arrow_outlined,
-                                  color: Colors.white,
-                                  size: 25,
-                                ),
-                                SizedBox(width: 2),
-                                Text(
-                                  "View Video",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                    ...List.generate(
+                      customGestures.length,
+                      (index) => _buildGestureCard(
+                        gestureName:
+                            customGestures[index]['gestureName']!,
+                        onPressed: () {
+                          _openCustomGesture(index);
+                        },
+                      ),
                     ),
-                  );
-                },
+                  ],
+                ],
               ),
             ),
           ],
@@ -347,8 +307,9 @@ class _AddGestureScreenState extends State<AddGestureScreen> {
 
       floatingActionButtonLocation:
           FloatingActionButtonLocation.centerFloat,
+
       floatingActionButton: GestureDetector(
-        onTap: _showAddGestureDialog,
+        onTap: _openRecordingPage,
         child: Container(
           width: 90,
           height: 90,
