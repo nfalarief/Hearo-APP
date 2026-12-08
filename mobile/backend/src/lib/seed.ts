@@ -1,3 +1,8 @@
+import { config } from "dotenv";
+
+config({ path: ".env.local" });
+config();
+
 import { prisma } from "./prisma";
 import bcrypt from "bcryptjs";
 

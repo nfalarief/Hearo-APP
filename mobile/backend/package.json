@@ -14,13 +14,14 @@
     "test:api": "tsx src/test-api.ts"
   },
   "dependencies": {
-    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@vercel/functions": "^3.12.2",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
     "jsonwebtoken": "^9.0.3",
-    "mariadb": "^3.5.5",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"
@@ -30,6 +31,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
