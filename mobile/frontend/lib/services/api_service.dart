@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:3000/api/v1',
+    defaultValue: 'https://hearo-backend.vercel.app/api/v1',
   );
   // URL layanan AI BISINDO Flask (untuk HP fisik via USB, jalankan: adb reverse tcp:5000 tcp:5000)
   static const String aiBaseUrl = String.fromEnvironment(
