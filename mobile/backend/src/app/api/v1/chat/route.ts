@@ -287,55 +287,116 @@ async function callOpenAiCompatibleApi(
   }
 }
 
+let cachedGeminiModel: { id: string; fetchedAt: number } | null = null;
+const PREFERRED_GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3-flash",
+  "gemini-2.5-flash",
+];
+
+async function resolveGeminiModel(apiKey: string): Promise<string[]> {
+  const explicit = process.env.GEMINI_CHAT_MODEL?.trim();
+  if (explicit) {
+    return [explicit];
+  }
+
+  const now = Date.now();
+  if (cachedGeminiModel && now - cachedGeminiModel.fetchedAt < MODEL_CACHE_TTL_MS) {
+    return [cachedGeminiModel.id];
+  }
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+      };
+      const available = (json.models || [])
+        .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+        .map((m) => (m.name || "").replace(/^models\//, ""))
+        .filter((name) => name.length > 0 && !name.includes("embedding") && !name.includes("image"));
+
+      if (available.length > 0) {
+        const picked =
+          PREFERRED_GEMINI_MODELS.find((pref) => available.includes(pref)) ??
+          available.find((name) => name.includes("flash")) ??
+          available[0];
+        cachedGeminiModel = { id: picked, fetchedAt: now };
+        return [picked];
+      }
+    }
+  } catch (err) {
+    console.warn("Gemini models lookup failed:", err);
+  }
+
+  return PREFERRED_GEMINI_MODELS;
+}
+
 async function callGeminiApi(
   apiKey: string,
   message: string,
   history: LlmMessage[]
 ): Promise<string | null> {
-  const model = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
-  try {
-    const contents = [
-      ...history.map((m) => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.content }],
-      })),
-      { role: "user", parts: [{ text: message }] },
-    ];
+  const modelsToTry = await resolveGeminiModel(apiKey);
+  const contents = [
+    ...history.map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    })),
+    { role: "user", parts: [{ text: message }] },
+  ];
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: HEARO_SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
-        }),
-        signal: AbortSignal.timeout(20000),
+  for (const model of modelsToTry) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: HEARO_SYSTEM_PROMPT }] },
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
+          }),
+          signal: AbortSignal.timeout(20000),
+        }
+      );
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => "");
+        console.error(`Gemini (${model}) HTTP ${res.status}: ${errBody.slice(0, 300)}`);
+        if (res.status === 404) {
+          cachedGeminiModel = null;
+          continue;
+        }
+        return null;
       }
-    );
 
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      console.error(`Gemini HTTP ${res.status}: ${errBody.slice(0, 300)}`);
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const reply = data.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || "")
+        .join("")
+        .trim();
+      if (reply) {
+        cachedGeminiModel = { id: model, fetchedAt: Date.now() };
+        return reply;
+      }
+      return null;
+    } catch (err) {
+      console.error(`Gemini (${model}) request failed:`, err);
       return null;
     }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const reply = data.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || "")
-      .join("")
-      .trim();
-    return reply || null;
-  } catch (err) {
-    console.error("Gemini request failed:", err);
-    return null;
   }
+
+  return null;
 }
 
 function generateHearoAssistantResponse(input: string): string {
