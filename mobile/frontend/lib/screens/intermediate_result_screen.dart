@@ -36,87 +36,106 @@ class IntermediateResultScreen extends StatelessWidget {
             final screenWidth = constraints.maxWidth;
             final screenHeight = constraints.maxHeight;
 
-            final visualHeight =
-                (screenHeight * 0.66).clamp(420.0, 510.0);
+            final titleHeight = screenHeight * 0.075;
 
-            const double cardOffset = 30;
+            final resultAreaHeight =
+                (screenHeight * 0.62).clamp(0.0, screenHeight * 0.68);
 
-            final cardTop = visualHeight * 0.59;
-            final medalTop = cardTop - 20;
+            final panelHeight =
+                screenHeight - titleHeight - resultAreaHeight;
+
+            final circleSize = resultAreaHeight * 0.53;
+            final characterHeight = resultAreaHeight * 0.67;
+
+            final medalSize =
+                (screenWidth * 0.17).clamp(45.0, 68.0);
+
+            // Card lebih pendek dan memiliki jarak dari panel putih.
+            final cardHeight = resultAreaHeight * 0.37;
+            final cardTop = resultAreaHeight - cardHeight - 20;
+
+            // Posisi tulisan tetap seperti sebelumnya.
+            final textOffset = resultAreaHeight * 0.04;
+
+            final buttonHeight =
+                (panelHeight * 0.25).clamp(38.0, 58.0);
+
+            final buttonGap =
+                (panelHeight * 0.08).clamp(8.0, 16.0);
 
             return Column(
               children: [
-                const SizedBox(height: 24),
-
                 // JUDUL
-                const Text(
-                  'Latihan Selesai',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                SizedBox(
+                  height: titleHeight,
+                  child: Center(
+                    child: Text(
+                      'Latihan Selesai',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize:
+                            (screenHeight * 0.029).clamp(17.0, 22.0),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 16),
-
-                // ILUSTRASI DAN KARTU HASIL
+                // AREA ILUSTRASI DAN CARD
                 SizedBox(
                   width: double.infinity,
-                    height: visualHeight + cardOffset + 35,                
-                    child: Stack(
+                  height: resultAreaHeight,
+                  child: Stack(
                     clipBehavior: Clip.none,
                     alignment: Alignment.topCenter,
                     children: [
-                      // LINGKARAN PUTIH BERCAHAYA
+                      // LINGKARAN PUTIH
                       Positioned(
-                        top: 25,
+                        top: resultAreaHeight * 0.035,
                         child: Container(
-                          width: visualHeight * 0.55,
-                          height: visualHeight * 0.55,
+                          width: circleSize,
+                          height: circleSize,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.white.withOpacity(0.95),
-                                blurRadius: 32,
-                                spreadRadius: 12,
+                                blurRadius: 25,
+                                spreadRadius: 8,
                               ),
                               BoxShadow(
-                                color: Colors.white.withOpacity(0.65),
-                                blurRadius: 60,
-                                spreadRadius: 25,
-                              ),
-                              BoxShadow(
-                                color: Colors.white.withOpacity(0.30),
-                                blurRadius: 85,
-                                spreadRadius: 35,
+                                color: Colors.white.withOpacity(0.55),
+                                blurRadius: 45,
+                                spreadRadius: 15,
                               ),
                             ],
                           ),
                         ),
                       ),
 
-                      // KARAKTER TETAP DI POSISI AWAL
+                      // KARAKTER
                       Positioned(
-                        top: 28,
+                        top: resultAreaHeight * 0.04,
                         child: Image.asset(
                           'assets/images/level_up.png',
-                          height: visualHeight * 0.59,
+                          height: characterHeight,
                           fit: BoxFit.contain,
                         ),
                       ),
 
-                      // KARTU TRANSPARAN TURUN 30 PIXEL
+                      // CARD TRANSPARAN
                       Positioned(
-                        top: cardTop - 25 + cardOffset,
-                        height: visualHeight * 0.39 + 25,
+                        top: cardTop,
                         left: screenWidth * 0.10,
                         right: screenWidth * 0.10,
+                        height: cardHeight,
                         child: Container(
-                          padding: const EdgeInsets.fromLTRB(
-                            15, 58, 15, 12,
+                          padding: EdgeInsets.fromLTRB(
+                            screenWidth * 0.035,
+                            medalSize * 0.85,
+                            screenWidth * 0.035,
+                            cardHeight * 0.025,
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xff07558A)
@@ -127,44 +146,60 @@ class IntermediateResultScreen extends StatelessWidget {
                               width: 1,
                             ),
                           ),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Padding(
-                                padding: EdgeInsets.only(top: 20),
-                                child: Text(
-                                  'Level\nCleared!',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 28,
-                                    height: 1.4,
-                                    fontWeight: FontWeight.bold,
+
+                          // TULISAN TETAP PADA POSISI SEBELUMNYA
+                          child: Transform.translate(
+                            offset: Offset(0, -textOffset),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Level\nCleared!',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize:
+                                          (resultAreaHeight * 0.075)
+                                              .clamp(17.0, 26.0),
+                                      height: 1.15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              SizedBox(height: 20),
-                              Text(
-                                'FAST LEARNER EARNED',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Color(0xff8CEBFF),
-                                  fontSize: 16,
-                                  letterSpacing: 1,
-                                  fontWeight: FontWeight.w500,
+
+                                SizedBox(
+                                  height: cardHeight * 0.045,
                                 ),
-                              ),
-                            ],
+
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'FAST LEARNER EARNED',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: const Color(0xff8CEBFF),
+                                      fontSize:
+                                          (resultAreaHeight * 0.038)
+                                              .clamp(10.0, 14.0),
+                                      letterSpacing: 1,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
 
-                      // MEDALI TURUN 30 PIXEL
+                      // MEDALI
                       Positioned(
-                        top: medalTop + cardOffset,
+                        top: cardTop - (medalSize * 0.45),
                         child: Container(
-                          width: 70,
-                          height: 70,
+                          width: medalSize,
+                          height: medalSize,
                           decoration: const BoxDecoration(
                             color: Color(0xffFFDA32),
                             shape: BoxShape.circle,
@@ -179,8 +214,8 @@ class IntermediateResultScreen extends StatelessWidget {
                           child: Center(
                             child: Image.asset(
                               'assets/images/medali.png',
-                              width: 43,
-                              height: 43,
+                              width: medalSize * 0.61,
+                              height: medalSize * 0.61,
                               fit: BoxFit.contain,
                             ),
                           ),
@@ -194,8 +229,9 @@ class IntermediateResultScreen extends StatelessWidget {
                 Expanded(
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(
-                      0, 15, 0, 8,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: screenWidth * 0.08,
+                      vertical: screenHeight * 0.015,
                     ),
                     decoration: const BoxDecoration(
                       color: Colors.white,
@@ -212,15 +248,19 @@ class IntermediateResultScreen extends StatelessWidget {
                           textColor: Colors.black,
                           onTap: () => _restart(context),
                           width: screenWidth * 0.76,
+                          height: buttonHeight,
+                          fontSize:
+                              (screenHeight * 0.019).clamp(12.0, 15.0),
                         ),
-
-                        const SizedBox(height: 12),
-
+                        SizedBox(height: buttonGap),
                         _buildButton(
                           text: 'EXIT',
                           color: const Color(0xffF52216),
                           onTap: () => _exit(context),
                           width: screenWidth * 0.76,
+                          height: buttonHeight,
+                          fontSize:
+                              (screenHeight * 0.019).clamp(12.0, 15.0),
                         ),
                       ],
                     ),
@@ -240,10 +280,12 @@ class IntermediateResultScreen extends StatelessWidget {
     Color textColor = Colors.white,
     required VoidCallback onTap,
     required double width,
+    required double height,
+    required double fontSize,
   }) {
     return SizedBox(
       width: width,
-      height: 60,
+      height: height,
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
@@ -257,8 +299,8 @@ class IntermediateResultScreen extends StatelessWidget {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 15,
+          style: TextStyle(
+            fontSize: fontSize,
             fontWeight: FontWeight.bold,
           ),
         ),

@@ -1,4 +1,3 @@
-
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
@@ -17,6 +16,8 @@ class _SignScreenState extends State<SignScreen>
   bool isSignToSpeech = true;
   bool showSignResult = false;
   bool isDetecting = false;
+  bool isRecording = false;
+  String _lastDetectedLetters = '';
 
   String? detectedText;
   String? errorMessage;
@@ -27,8 +28,7 @@ class _SignScreenState extends State<SignScreen>
   bool _isCameraReady = false;
   String? _cameraError;
 
-  static const String cameraImage =
-      'assets/images/signtospeach.png';
+  static const String cameraImage = 'assets/images/signtospeach.png';
 
   @override
   void initState() {
@@ -50,6 +50,7 @@ class _SignScreenState extends State<SignScreen>
 
     if (state == AppLifecycleState.inactive) {
       _isCameraReady = false;
+      isRecording = false;
       controller.dispose();
       _cameraController = null;
     } else if (state == AppLifecycleState.resumed) {
@@ -130,9 +131,15 @@ class _SignScreenState extends State<SignScreen>
     super.dispose();
   }
 
-  // AMBIL FRAME KAMERA & KIRIM KE BISINDO AI
-  Future<void> _startTranslation() async {
-    if (isDetecting) return;
+  // MULAI / HENTIKAN DETEKSI BERKELANJUTAN
+  Future<void> _toggleRecording() async {
+    if (isRecording) {
+      setState(() {
+        isRecording = false;
+        isDetecting = false;
+      });
+      return;
+    }
 
     final controller = _cameraController;
 
@@ -145,78 +152,108 @@ class _SignScreenState extends State<SignScreen>
     }
 
     setState(() {
-      isDetecting = true;
+      isRecording = true;
+      isDetecting = false;
       showSignResult = true;
+      detectedText = '';
       errorMessage = null;
+      _lastDetectedLetters = '';
     });
 
-    try {
-      final file = await controller.takePicture();
-      final bytes = await file.readAsBytes();
+    while (mounted && isRecording) {
+      final activeController = _cameraController;
 
-      final result = await ApiService.detectSign(bytes);
-
-      if (!mounted) return;
-
-      if (result.success) {
-        final detections =
-            (result.data['detections'] as List?) ?? [];
-
-        final chosen = detections
-            .where((d) => d['kind'] == 'bisindo')
-            .toList();
-
-        if (chosen.isEmpty) {
-          // Tidak ada huruf baru.
-          // Hasil sebelumnya tetap dipertahankan.
+      if (activeController == null ||
+          !activeController.value.isInitialized) {
+        if (mounted) {
           setState(() {
+            isRecording = false;
             isDetecting = false;
+            errorMessage = 'Kamera terputus. Coba mulai rekam lagi.';
           });
+        }
+        break;
+      }
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Tidak ada isyarat yang terdeteksi.',
-              ),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        } else {
-          // AMBIL HURUF DARI HASIL DETEKSI AI
+      try {
+        setState(() {
+          isDetecting = true;
+        });
+
+        final file = await activeController.takePicture();
+        final bytes = await file.readAsBytes();
+        final result = await ApiService.detectSign(bytes);
+
+        if (!mounted || !isRecording) break;
+
+        if (result.success) {
+          final detections = (result.data['detections'] as List?) ?? [];
+
+          final chosen = detections
+              .where((d) => d['kind'] == 'bisindo')
+              .toList();
+
           final newLetters = chosen
               .map(
-                (d) => d['label']
-                    ?.toString()
-                    .trim()
-                    .toUpperCase() ?? '',
+                (d) => d['label']?.toString().trim().toUpperCase() ?? '',
               )
               .where((label) => label.isNotEmpty)
+              .toSet()
               .join();
 
           setState(() {
-            if (newLetters.isNotEmpty) {
-              // TAMBAHKAN HURUF BARU KE HASIL SEBELUMNYA
-              detectedText =
-                  '${detectedText ?? ''}$newLetters';
+            if (newLetters.isEmpty) {
+              // Tangan yang dilepas memberi kesempatan merekam huruf yang sama lagi.
+              _lastDetectedLetters = '';
+            } else if (newLetters != _lastDetectedLetters) {
+              detectedText = '${detectedText ?? ''}$newLetters';
+              _lastDetectedLetters = newLetters;
             }
 
             isDetecting = false;
+            errorMessage = null;
           });
+        } else {
+          setState(() {
+            errorMessage =
+                result.errorMessage ?? 'Gagal mendeteksi isyarat.';
+            isRecording = false;
+            isDetecting = false;
+          });
+          break;
         }
-      } else {
+      } catch (e) {
+        if (!mounted) return;
+
         setState(() {
-          errorMessage = result.errorMessage;
+          errorMessage = 'Gagal mengambil atau mengirim gambar kamera.';
+          isRecording = false;
           isDetecting = false;
         });
+        break;
       }
-    } catch (e) {
-      if (!mounted) return;
 
+      // Jeda agar kamera dan server tidak menerima permintaan terlalu rapat.
+      await Future.delayed(const Duration(milliseconds: 700));
+    }
+
+    if (mounted) {
       setState(() {
-        errorMessage = 'Gagal mengambil gambar kamera.';
         isDetecting = false;
       });
     }
+  }
+
+  // HAPUS HASIL DAN SIAPKAN REKAMAN BARU
+  void _resetTranslation() {
+    setState(() {
+      isRecording = false;
+      isDetecting = false;
+      showSignResult = true;
+      detectedText = '';
+      errorMessage = null;
+      _lastDetectedLetters = '';
+    });
   }
 
   // FLIP CAMERA
@@ -305,8 +342,7 @@ class _SignScreenState extends State<SignScreen>
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: Colors.transparent,
-                                borderRadius:
-                                    BorderRadius.circular(7),
+                                borderRadius: BorderRadius.circular(7),
                                 border: Border.all(
                                   color: Colors.white.withOpacity(0.8),
                                   width: 1,
@@ -355,14 +391,8 @@ class _SignScreenState extends State<SignScreen>
                         children: [
                           Row(
                             children: [
-                              _buildModeButton(
-                                'Sign To Speech',
-                                true,
-                              ),
-                              _buildModeButton(
-                                'Speech To Sign',
-                                false,
-                              ),
+                              _buildModeButton('Sign To Speech', true),
+                              _buildModeButton('Speech To Sign', false),
                             ],
                           ),
 
@@ -429,9 +459,9 @@ class _SignScreenState extends State<SignScreen>
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final imageWidth = (constraints.maxWidth - 44)
-                        .clamp(0.0, 340.0)
-                        .toDouble();
+                    final imageWidth = constraints.maxWidth - 44;
+                    final imageHeight = constraints.maxHeight * 0.62;
+                      
 
                     return SingleChildScrollView(
                       child: Column(
@@ -439,9 +469,9 @@ class _SignScreenState extends State<SignScreen>
                           const SizedBox(height: 22),
 
                           // PREVIEW KAMERA
-                          Container(
+                          Container(                          
                             width: imageWidth,
-                            height: imageWidth,
+                            height: imageHeight,
                             decoration: BoxDecoration(
                               color: Colors.white,
                               border: Border.all(
@@ -461,8 +491,7 @@ class _SignScreenState extends State<SignScreen>
                               children: [
                                 if (_isCameraReady &&
                                     _cameraController != null &&
-                                    _cameraController!
-                                        .value.isInitialized)
+                                    _cameraController!.value.isInitialized)
                                   ClipRect(
                                     child: FittedBox(
                                       fit: BoxFit.cover,
@@ -537,9 +566,7 @@ class _SignScreenState extends State<SignScreen>
 
                           // AREA HASIL TERJEMAHAN
                           AnimatedSwitcher(
-                            duration: const Duration(
-                              milliseconds: 300,
-                            ),
+                            duration: const Duration(milliseconds: 300),
                             child: showSignResult
                                 ? _buildTranslationResult()
                                 : _buildEmptyResult(),
@@ -606,14 +633,12 @@ class _SignScreenState extends State<SignScreen>
                     fit: StackFit.expand,
                     children: [
                       Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceAround,
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           // FLIP CAMERA
                           _buildFooterButton(
                             icon: Icons.flip_camera_android,
-                            backgroundColor:
-                                const Color(0xFF064B93),
+                            backgroundColor: const Color(0xFF064B93),
                             size: 42,
                             iconSize: 25,
                             onTap: _flipCamera,
@@ -621,7 +646,7 @@ class _SignScreenState extends State<SignScreen>
 
                           // TOMBOL REKAM
                           GestureDetector(
-                            onTap: _startTranslation,
+                            onTap: _toggleRecording,
                             child: Container(
                               width: 72,
                               height: 72,
@@ -639,6 +664,15 @@ class _SignScreenState extends State<SignScreen>
                                     offset: const Offset(0, 2),
                                   ),
                                 ],
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  isRecording
+                                      ? Icons.stop
+                                      : Icons.fiber_manual_record,
+                                  color: Colors.white,
+                                  size: isRecording ? 34 : 38,
+                                ),
                               ),
                             ),
                           ),
@@ -710,8 +744,8 @@ class _SignScreenState extends State<SignScreen>
   Widget _buildEmptyResult() {
     return Container(
       key: const ValueKey('empty_result'),
-      width: 230,
-      height: 37,
+      width: 200,
+      height: 50,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: const Color(0xFF0067B8),
@@ -728,7 +762,7 @@ class _SignScreenState extends State<SignScreen>
         'Sign result:',
         style: TextStyle(
           color: Colors.white,
-          fontSize: 12,
+          fontSize: 16,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -737,16 +771,18 @@ class _SignScreenState extends State<SignScreen>
 
   // TAMPILAN HASIL TERJEMAHAN
   Widget _buildTranslationResult() {
-    final statusLabel = isDetecting
-        ? 'Mendeteksi gerakan isyarat...'
+    final statusLabel = isRecording
+        ? (isDetecting
+            ? 'Mendeteksi gerakan isyarat...'
+            : 'Rekaman aktif')
         : (errorMessage != null
             ? 'Terjadi kendala'
             : 'Hasil deteksi AI:');
 
-    final resultText = isDetecting
-        ? 'Memproses frame...'
-        : (errorMessage ??
-            'Sign result: "${detectedText ?? '-'}"');
+    final resultText = errorMessage ??
+        ((detectedText == null || detectedText!.isEmpty)
+            ? (isRecording ? 'Arahkan tangan ke kamera' : 'Belum ada hasil')
+            : detectedText!);
 
     return Column(
       key: const ValueKey('translation_result'),
@@ -755,28 +791,24 @@ class _SignScreenState extends State<SignScreen>
           statusLabel,
           style: const TextStyle(
             color: Color(0xFF555555),
-            fontSize: 10,
-            fontWeight: FontWeight.w500,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
         ),
-
         const SizedBox(height: 8),
-
         Container(
-          width: 260,
-          constraints: const BoxConstraints(
-            minHeight: 37,
-          ),
+          width: 230,
+          constraints: const BoxConstraints(minHeight: 60),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(
             horizontal: 12,
-            vertical: 8,
+            vertical: 10,
           ),
           decoration: BoxDecoration(
             color: errorMessage != null
                 ? const Color(0xFFC62828)
                 : const Color(0xFF0067B8),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.20),
@@ -790,8 +822,26 @@ class _SignScreenState extends State<SignScreen>
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11,
+              fontSize: 16,
               fontWeight: FontWeight.bold,
+              letterSpacing: 2,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _resetTranslation,
+          icon: const Icon(Icons.refresh, size: 20),
+          label: const Text('Ulangi'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF0067B8),
+            side: const BorderSide(color: Color(0xFF0067B8)),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 22,
+              vertical: 9,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
             ),
           ),
         ),

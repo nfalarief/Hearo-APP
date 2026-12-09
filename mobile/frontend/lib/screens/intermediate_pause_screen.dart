@@ -46,30 +46,40 @@ class IntermediatePauseScreen extends StatelessWidget {
             final screenWidth = constraints.maxWidth;
             final screenHeight = constraints.maxHeight;
 
-            final visualHeight =
-                (screenHeight * 0.66).clamp(420.0, 510.0);
+            // Ukuran visual mengikuti tinggi layar.
+            final titleHeight = screenHeight * 0.09;
+            final visualHeight = screenHeight * 0.54;
 
-            // Kotak diturunkan agar sejajar dengan bagian bawah karakter.
+            final circleSize = visualHeight * 0.55;
+            final characterHeight = visualHeight * 0.59;
+
             final cardTop = visualHeight * 0.59;
-
-            // Medali mengikuti kotak dengan jarak yang tetap.
+            final cardHeight = visualHeight * 0.39 + 25;
             final medalTop = cardTop - 20;
+
+            final cardHorizontalMargin = screenWidth * 0.10;
+            final buttonWidth = screenWidth * 0.76;
+            final buttonHeight = (screenHeight * 0.065)
+                .clamp(42.0, 55.0);
 
             return Column(
               children: [
-                const SizedBox(height: 24),
-
-                const Text(
-                  'Jawaban benar',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                /// JUDUL
+                SizedBox(
+                  height: titleHeight,
+                  child: const Center(
+                    child: Text(
+                      'Jawaban benar',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 16),
-
+                /// KARAKTER, LINGKARAN, KARTU, DAN MEDALI
                 SizedBox(
                   width: double.infinity,
                   height: visualHeight,
@@ -77,12 +87,12 @@ class IntermediatePauseScreen extends StatelessWidget {
                     clipBehavior: Clip.none,
                     alignment: Alignment.topCenter,
                     children: [
-                      // Lingkaran putih bercahaya.
+                      /// LINGKARAN PUTIH
                       Positioned(
-                        top: 25,
+                        top: visualHeight * 0.05,
                         child: Container(
-                          width: visualHeight * 0.55,
-                          height: visualHeight * 0.55,
+                          width: circleSize,
+                          height: circleSize,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
@@ -107,25 +117,28 @@ class IntermediatePauseScreen extends StatelessWidget {
                         ),
                       ),
 
-                      // Karakter berada di belakang kotak.
+                      /// KARAKTER
                       Positioned(
-                        top: 28,
+                        top: visualHeight * 0.055,
                         child: Image.asset(
                           'assets/images/level_up.png',
-                          height: visualHeight * 0.59,
+                          height: characterHeight,
                           fit: BoxFit.contain,
                         ),
                       ),
 
-                      // Kotak transparan menutupi bagian bawah karakter.
+                      /// KARTU TRANSPARAN
                       Positioned(
                         top: cardTop - 25,
-                        height: visualHeight * 0.39 + 25,                        
-                        left: screenWidth * 0.10,
-                        right: screenWidth * 0.10,
+                        height: cardHeight,
+                        left: cardHorizontalMargin,
+                        right: cardHorizontalMargin,
                         child: Container(
-                          padding: const EdgeInsets.fromLTRB(
-                            15, 58, 15, 12,
+                          padding: EdgeInsets.fromLTRB(
+                            15,
+                            visualHeight * 0.12,
+                            15,
+                            12,
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xff07558A)
@@ -136,29 +149,33 @@ class IntermediatePauseScreen extends StatelessWidget {
                               width: 1,
                             ),
                           ),
-                          child: const Column(
+                          child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Padding(
-                                padding: const EdgeInsets.only(top: 20),
+                                padding: EdgeInsets.only(
+                                  top: visualHeight * 0.035,
+                                ),
                                 child: Text(
                                   'Jawaban \nbenar!',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 28,
+                                    fontSize: (screenWidth * 0.07)
+                                        .clamp(23.0, 28.0),
                                     height: 1.4,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
-                              SizedBox(height: 20),
+                              SizedBox(height: visualHeight * 0.035),
                               Text(
                                 'FAST LEARNER EARNED',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: Color(0xff8CEBFF),
-                                  fontSize: 16,
+                                  color: const Color(0xff8CEBFF),
+                                  fontSize: (screenWidth * 0.04)
+                                      .clamp(12.0, 16.0),
                                   letterSpacing: 1,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -168,12 +185,18 @@ class IntermediatePauseScreen extends StatelessWidget {
                         ),
                       ),
 
-                      // Medali berada di depan kotak.
+                      /// MEDALI
                       Positioned(
                         top: medalTop,
                         child: Container(
-                          width: 70,
-                          height: 70,
+                          width: screenWidth * 0.17,
+                          height: screenWidth * 0.17,
+                          constraints: const BoxConstraints(
+                            maxWidth: 70,
+                            maxHeight: 70,
+                            minWidth: 55,
+                            minHeight: 55,
+                          ),
                           decoration: const BoxDecoration(
                             color: Color(0xffFFDA32),
                             shape: BoxShape.circle,
@@ -188,8 +211,8 @@ class IntermediatePauseScreen extends StatelessWidget {
                           child: Center(
                             child: Image.asset(
                               'assets/images/medali.png',
-                              width: 43,
-                              height: 43,
+                              width: screenWidth * 0.105,
+                              height: screenWidth * 0.105,
                               fit: BoxFit.contain,
                             ),
                           ),
@@ -199,12 +222,13 @@ class IntermediatePauseScreen extends StatelessWidget {
                   ),
                 ),
 
-                // Panel putih dan tombol.
+                /// PANEL PUTIH DAN TOMBOL
                 Expanded(
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(
-                      0, 16, 0, 12,
+                    padding: EdgeInsets.only(
+                      top: screenHeight * 0.025,
+                      bottom: screenHeight * 0.015,
                     ),
                     decoration: const BoxDecoration(
                       color: Colors.white,
@@ -213,31 +237,35 @@ class IntermediatePauseScreen extends StatelessWidget {
                       ),
                     ),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         _buildButton(
                           text: 'SOAL BERIKUTNYA',
                           color: const Color(0xff006FD6),
                           onTap: () => _nextQuestion(context),
-                          width: screenWidth * 0.76,
+                          width: buttonWidth,
+                          height: buttonHeight,
                         ),
 
-                        const SizedBox(height: 12),
+                        SizedBox(height: screenHeight * 0.015),
 
                         _buildButton(
                           text: 'RESTART',
                           color: const Color(0xffFFC629),
                           textColor: Colors.black,
                           onTap: () => _restart(context),
-                          width: screenWidth * 0.76,
+                          width: buttonWidth,
+                          height: buttonHeight,
                         ),
 
-                        const SizedBox(height: 12),
+                        SizedBox(height: screenHeight * 0.015),
 
                         _buildButton(
                           text: 'EXIT',
                           color: const Color(0xffF52216),
                           onTap: () => _exit(context),
-                          width: screenWidth * 0.76,
+                          width: buttonWidth,
+                          height: buttonHeight,
                         ),
                       ],
                     ),
@@ -257,10 +285,11 @@ class IntermediatePauseScreen extends StatelessWidget {
     Color textColor = Colors.white,
     required VoidCallback onTap,
     required double width,
+    required double height,
   }) {
     return SizedBox(
       width: width,
-      height: 60,
+      height: height,
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(

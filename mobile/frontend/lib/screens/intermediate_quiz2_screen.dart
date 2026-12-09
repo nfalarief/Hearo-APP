@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:gif_view/gif_view.dart';
 import 'intermediate_result_screen.dart';
@@ -17,7 +18,7 @@ class _IntermediateQuiz2ScreenState
   bool answered = false;
   bool isCorrect = false;
 
-  // Jawaban benar: opsi C 
+  // Jawaban benar: opsi C
   final int correctAnswer = 2;
 
   final List<String> options = [
@@ -40,6 +41,7 @@ class _IntermediateQuiz2ScreenState
       lessonId: 'quiz-intermediate-2',
       userAnswer: options[index],
     );
+
     if (mounted && result.success && result.data != null) {
       setState(() {
         isCorrect = result.data['isCorrect'] == true;
@@ -112,125 +114,155 @@ class _IntermediateQuiz2ScreenState
         child: LayoutBuilder(
           builder: (context, constraints) {
             final screenHeight = constraints.maxHeight;
+            final screenWidth = constraints.maxWidth;
 
+            // Ukuran responsif
+            final headerHeight = screenHeight * 0.065;
+            final progressHeight =
+                (screenHeight * 0.035).clamp(18.0, 25.0);
             final gifAreaHeight =
-                (screenHeight * 0.32).clamp(190.0, 260.0);
+                (screenHeight * 0.27).clamp(125.0, 215.0);
+            final questionHeight =
+                (screenHeight * 0.065).clamp(40.0, 52.0);
+
+            final circleSize = gifAreaHeight * 0.92;
+            final gifSize = gifAreaHeight * 0.99;
+
+            final answerHeight =
+                (screenHeight * 0.055).clamp(36.0, 48.0);
+            final answerSpacing =
+                (screenHeight * 0.012).clamp(5.0, 9.0);
+            final buttonHeight =
+                (screenHeight * 0.055).clamp(38.0, 46.0);
 
             return Column(
               children: [
-                const SizedBox(height: 8),
-
                 // HEADER
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-                          Icons.arrow_back,
-                          color: Colors.white,
-                          size: 28,
+                SizedBox(
+                  height: headerHeight,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: screenWidth * 0.035,
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: Colors.white,
+                            size: 26,
+                          ),
                         ),
-                      ),
-                      const Spacer(),
-                      const Text(
-                        "Intermediate",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 23,
+                        const Spacer(),
+                        Text(
+                          "Intermediate",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize:
+                                (screenHeight * 0.029).clamp(18.0, 23.0),
+                          ),
                         ),
-                      ),
-                      const Spacer(),
-                      const Text(
-                        "2/2",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
+                        const Spacer(),
+                        Text(
+                          "2/2",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize:
+                                (screenHeight * 0.024).clamp(15.0, 19.0),
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-
-                const SizedBox(height: 5),
 
                 // PROGRESS BAR
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 25),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(30),
-                        child: LinearProgressIndicator(
-                          value: 0.5,
-                          minHeight: 25,
-                          backgroundColor: const Color(0xff3695D0),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFFA7B0BC),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: screenWidth * 0.065,
+                  ),
+                  child: SizedBox(
+                    height: progressHeight,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(30),
+                          child: LinearProgressIndicator(
+                            value: 0.5,
+                            minHeight: progressHeight,
+                            backgroundColor: const Color(0xff3695D0),
+                            valueColor:
+                                const AlwaysStoppedAnimation<Color>(
+                              Color(0xFFA7B0BC),
+                            ),
                           ),
                         ),
-                      ),
-                      const Text(
-                        "PROGRESS 50%",
-                        style: TextStyle(
-                          color: Color.fromARGB(255, 0, 0, 0),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                        Text(
+                          "PROGRESS 50%",
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize:
+                                (screenHeight * 0.015).clamp(9.0, 12.0),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 28),
+                SizedBox(height: screenHeight * 0.018),
 
                 // GIF DAN LINGKARAN PUTIH
                 SizedBox(
                   width: double.infinity,
-                  height: gifAreaHeight + 35,
+                  height: gifAreaHeight + screenHeight * 0.025,
                   child: Stack(
                     alignment: Alignment.center,
                     clipBehavior: Clip.none,
                     children: [
-                      // LINGKARAN PUTIH DAN GLOW
                       Container(
-                        width: gifAreaHeight * 0.92,
-                        height: gifAreaHeight * 0.92,
+                        width: circleSize,
+                        height: circleSize,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Colors.white,
                           boxShadow: [
                             BoxShadow(
                               color: Colors.white.withOpacity(0.95),
-                              blurRadius: 35,
-                              spreadRadius: 12,
+                              blurRadius: 30,
+                              spreadRadius: 10,
                             ),
                             BoxShadow(
                               color: Colors.white.withOpacity(0.65),
-                              blurRadius: 55,
-                              spreadRadius: 22,
+                              blurRadius: 45,
+                              spreadRadius: 17,
                             ),
                             BoxShadow(
                               color: Colors.white.withOpacity(0.30),
-                              blurRadius: 75,
-                              spreadRadius: 30,
+                              blurRadius: 65,
+                              spreadRadius: 23,
                             ),
                           ],
                         ),
                       ),
 
-                      // GIF INTERMEDIATE 2
                       Transform.translate(
-                        offset: const Offset(-10, 20),
+                        offset: Offset(
+                          -screenWidth * 0.025,
+                          screenHeight * 0.018,
+                        ),
                         child: Transform.scale(
                           scale: 1.48,
                           child: SizedBox(
-                            width: gifAreaHeight * 0.99,
-                            height: gifAreaHeight * 0.99,
+                            width: gifSize,
+                            height: gifSize,
                             child: GifView.asset(
                               "assets/images/intermediate2.gif",
                               fit: BoxFit.contain,
@@ -244,39 +276,46 @@ class _IntermediateQuiz2ScreenState
                   ),
                 ),
 
-                const SizedBox(height: 18),
+                SizedBox(height: screenHeight * 0.012),
 
                 // PERTANYAAN
                 Container(
-                  width: 235,
-                  height: 52,
+                  width: screenWidth * 0.62,
+                  height: questionHeight,
                   decoration: BoxDecoration(
-                    color: const Color.fromARGB(255, 242, 250, 255).withOpacity(0.15),
+                    color: const Color(0xffF2FAFF).withOpacity(0.15),
                     borderRadius: BorderRadius.circular(15),
                     border: Border.all(
                       color: Colors.black,
                       width: 1.5,
                     ),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       "Apa arti isyarat ini?",
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 17,
+                        fontSize:
+                            (screenHeight * 0.021).clamp(13.0, 17.0),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
 
-                const SizedBox(height: 26),
+                SizedBox(height: screenHeight * 0.018),
 
                 // PANEL PUTIH PILIHAN JAWABAN
                 Expanded(
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 10),
+                    padding: EdgeInsets.fromLTRB(
+                      screenWidth * 0.055,
+                      screenHeight * 0.012,
+                      screenWidth * 0.055,
+                      screenHeight * 0.01,
+                    ),
                     decoration: const BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.vertical(
@@ -287,12 +326,16 @@ class _IntermediateQuiz2ScreenState
                       children: [
                         // TEKS PETUNJUK
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: EdgeInsets.only(
+                            bottom: answerSpacing,
+                          ),
                           child: Text(
                             getInstructionText(),
                             textAlign: TextAlign.center,
+                            maxLines: 2,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize:
+                                  (screenHeight * 0.015).clamp(10.0, 12.0),
                               fontWeight: FontWeight.w600,
                               color: getInstructionColor(),
                             ),
@@ -302,40 +345,58 @@ class _IntermediateQuiz2ScreenState
                         // PILIHAN JAWABAN
                         ...List.generate(options.length, (index) {
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 9),
+                            padding: EdgeInsets.only(
+                              bottom: answerSpacing,
+                            ),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(11),
                               onTap: () => checkAnswer(index),
                               child: AnimatedContainer(
                                 duration:
                                     const Duration(milliseconds: 250),
-                                height: 48,
+                                height: answerHeight,
                                 decoration: BoxDecoration(
                                   color: getOptionColor(index),
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                                 child: Row(
                                   children: [
-                                    const SizedBox(width: 11),
+                                    SizedBox(
+                                      width: screenWidth * 0.025,
+                                    ),
                                     CircleAvatar(
-                                      radius: 15,
+                                      radius:
+                                          (answerHeight * 0.31).clamp(
+                                        11.0,
+                                        15.0,
+                                      ),
                                       backgroundColor:
                                           const Color(0xff383838),
                                       child: Text(
                                         String.fromCharCode(65 + index),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 12,
+                                          fontSize:
+                                              (answerHeight * 0.25).clamp(
+                                            9.0,
+                                            12.0,
+                                          ),
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 13),
+                                    SizedBox(
+                                      width: screenWidth * 0.03,
+                                    ),
                                     Expanded(
                                       child: Text(
                                         options[index],
-                                        style: const TextStyle(
-                                          fontSize: 14,
+                                        style: TextStyle(
+                                          fontSize:
+                                              (screenHeight * 0.017).clamp(
+                                            11.0,
+                                            14.0,
+                                          ),
                                           fontWeight: FontWeight.w600,
                                           color: Colors.black,
                                         ),
@@ -373,7 +434,7 @@ class _IntermediateQuiz2ScreenState
                         if (answered)
                           SizedBox(
                             width: double.infinity,
-                            height: 46,
+                            height: buttonHeight,
                             child: ElevatedButton(
                               onPressed: isCorrect
                                   ? continueToResult
@@ -383,14 +444,19 @@ class _IntermediateQuiz2ScreenState
                                     const Color(0xff0872C5),
                                 foregroundColor: Colors.white,
                                 elevation: 0,
+                                padding: EdgeInsets.zero,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                               ),
                               child: Text(
                                 isCorrect ? "Lanjutkan" : "Coba lagi",
-                                style: const TextStyle(
-                                  fontSize: 14,
+                                style: TextStyle(
+                                  fontSize:
+                                      (screenHeight * 0.017).clamp(
+                                    11.0,
+                                    14.0,
+                                  ),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
