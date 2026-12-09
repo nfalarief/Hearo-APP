@@ -13,6 +13,34 @@ const chatMessageSchema = z.object({
   message: z.string().min(1, "Pesan tidak boleh kosong"),
 });
 
+const HEARO_SYSTEM_PROMPT = `Kamu adalah Hearo Assistant, asisten AI ramah di aplikasi Hearo (aplikasi bantu komunikasi & belajar Bahasa Isyarat Indonesia / BISINDO untuk teman Tuli dan Dengar).
+
+Fitur utama di aplikasi Hearo:
+- Hearo Sign: Sign To Speech (terjemahkan gerakan tangan BISINDO lewat kamera AI) dan Speech To Sign (ubah suara/teks menjadi animasi/gambar isyarat BISINDO).
+- Hearo Voice: ubah ucapan lawan bicara menjadi teks (speech-to-text) dan suarakan balasan teks (text-to-speech).
+- Hearo Learn: belajar abjad A-Z, angka 1-10, kata, serta kuis BISINDO (Beginner, Intermediate, Advanced).
+- NOPlay: game latihan isyarat (Mirror Practice dan Memory Practice).
+- Add Gesture: rekam dan simpan gerakan isyarat baru.
+
+Aturan menjawab:
+- Jawab langsung ke inti pertanyaan dengan bahasa Indonesia yang jelas, ramah, dan ringkas (bisa pakai bahasa pengguna jika pengguna bertanya dalam bahasa lain).
+- Bantu pertanyaan seputar bahasa isyarat BISINDO, cara komunikasi dengan teman Tuli, penggunaan fitur Hearo, maupun pertanyaan pengetahuan umum secara jujur dan akurat.
+- Jika pengguna mengirim perintah "/gambar ...", jelaskan dengan singkat bahwa pembuatan gambar belum tersedia di mode server ringan, lalu bantu deskripsikan atau arahkan cara melihat gerakan isyaratnya di menu Hearo Learn / Speech To Sign.`;
+
+type LlmMessage = { role: "system" | "user" | "assistant"; content: string };
+
+let cachedGatewayModel: { id: string; fetchedAt: number } | null = null;
+const MODEL_CACHE_TTL_MS = 10 * 60 * 1000;
+const PREFERRED_GATEWAY_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-3-flash",
+  "gpt-4o-mini",
+  "gpt-5-mini",
+  "gpt-4.1-mini",
+  "claude-3-5-haiku",
+  "claude-haiku",
+];
+
 // POST: Kirim pesan ke Asisten AI
 export async function POST(req: NextRequest) {
   const auth = requireAuth(req);
@@ -47,6 +75,20 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Ambil riwayat percakapan sebelumnya agar AI memahami konteks
+    const priorMessages = await prisma.chatMessage.findMany({
+      where: { sessionId: session.id },
+      orderBy: { createdAt: "desc" },
+      take: 12,
+      select: { senderRole: true, messageText: true },
+    });
+    const history: LlmMessage[] = priorMessages
+      .reverse()
+      .map((item) => ({
+        role: item.senderRole === "ASSISTANT" ? "assistant" : "user",
+        content: item.messageText,
+      }));
+
     // Simpan pesan pengguna
     const userMessage = await prisma.chatMessage.create({
       data: {
@@ -56,9 +98,11 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Respons Asisten AI (Mock / Fallback Contextual Assistant)
-    // Dapat dihubungkan langsung ke Google Gemini API dengan GEMINI_API_KEY
-    const assistantReplyText = generateHearoAssistantResponse(message);
+    // Hasilkan balasan AI asli dari LLM (Gemini / OpenAI / Neon AI Gateway) dengan fallback aman
+    const { text: assistantReplyText, provider } = await generateSmartAssistantReply(
+      message,
+      history
+    );
 
     const assistantMessage = await prisma.chatMessage.create({
       data: {
@@ -73,6 +117,7 @@ export async function POST(req: NextRequest) {
         sessionId: session.id,
         userMessage,
         assistantMessage,
+        provider,
       },
       "Pesan berhasil diproses."
     );
@@ -116,6 +161,180 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Get Chat Sessions Error:", error);
     return errorResponse("Gagal mengambil percakapan.", 500, error);
+  }
+}
+
+async function generateSmartAssistantReply(
+  message: string,
+  history: LlmMessage[]
+): Promise<{ text: string; provider: string }> {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
+    const geminiReply = await callGeminiApi(geminiKey, message, history);
+    if (geminiReply) {
+      return { text: geminiReply, provider: "gemini" };
+    }
+  }
+
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  if (openaiKey) {
+    const baseUrl = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+    const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+    const openaiReply = await callOpenAiCompatibleApi(baseUrl, openaiKey, model, message, history);
+    if (openaiReply) {
+      return { text: openaiReply, provider: "openai" };
+    }
+  }
+
+  const neonToken = process.env.NEON_AI_GATEWAY_TOKEN?.trim();
+  const neonBase = process.env.NEON_AI_GATEWAY_BASE_URL?.trim().replace(/\/+$/, "");
+  if (neonToken && neonBase) {
+    const model =
+      process.env.NEON_AI_MODEL?.trim() || (await resolveNeonGatewayModel(neonBase, neonToken));
+    const gatewayReply = await callOpenAiCompatibleApi(
+      `${neonBase}/v1`,
+      neonToken,
+      model,
+      message,
+      history
+    );
+    if (gatewayReply) {
+      return { text: gatewayReply, provider: `neon-ai-gateway:${model}` };
+    }
+  }
+
+  return { text: generateHearoAssistantResponse(message), provider: "fallback" };
+}
+
+async function resolveNeonGatewayModel(baseUrl: string, token: string): Promise<string> {
+  const now = Date.now();
+  if (cachedGatewayModel && now - cachedGatewayModel.fetchedAt < MODEL_CACHE_TTL_MS) {
+    return cachedGatewayModel.id;
+  }
+
+  try {
+    const res = await fetch(`${baseUrl}/v1/models`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { data?: Array<{ id?: string }> };
+      const ids = (json.data || []).map((m) => m.id).filter((id): id is string => Boolean(id));
+      if (ids.length > 0) {
+        const picked =
+          PREFERRED_GATEWAY_MODELS.find((pref) => ids.some((id) => id.includes(pref))) ??
+          ids.find((id) => !id.includes("embed")) ??
+          ids[0];
+        const matched =
+          PREFERRED_GATEWAY_MODELS.includes(picked)
+            ? ids.find((id) => id.includes(picked)) ?? picked
+            : picked;
+        cachedGatewayModel = { id: matched, fetchedAt: now };
+        return matched;
+      }
+    } else {
+      console.warn(`Neon AI Gateway /v1/models returned HTTP ${res.status}`);
+    }
+  } catch (err) {
+    console.warn("Neon AI Gateway /v1/models lookup failed:", err);
+  }
+
+  return "gpt-4o-mini";
+}
+
+async function callOpenAiCompatibleApi(
+  v1BaseUrl: string,
+  apiKey: string,
+  model: string,
+  message: string,
+  history: LlmMessage[]
+): Promise<string | null> {
+  try {
+    const messages: LlmMessage[] = [
+      { role: "system", content: HEARO_SYSTEM_PROMPT },
+      ...history,
+      { role: "user", content: message },
+    ];
+    const res = await fetch(`${v1BaseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.4,
+        max_tokens: 700,
+        messages,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error(`LLM (${model}) HTTP ${res.status}: ${errBody.slice(0, 300)}`);
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const reply = data.choices?.[0]?.message?.content?.trim();
+    return reply || null;
+  } catch (err) {
+    console.error(`LLM (${model}) request failed:`, err);
+    return null;
+  }
+}
+
+async function callGeminiApi(
+  apiKey: string,
+  message: string,
+  history: LlmMessage[]
+): Promise<string | null> {
+  const model = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+  try {
+    const contents = [
+      ...history.map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      })),
+      { role: "user", parts: [{ text: message }] },
+    ];
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: HEARO_SYSTEM_PROMPT }] },
+          contents,
+          generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
+        }),
+        signal: AbortSignal.timeout(20000),
+      }
+    );
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error(`Gemini HTTP ${res.status}: ${errBody.slice(0, 300)}`);
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || "")
+      .join("")
+      .trim();
+    return reply || null;
+  } catch (err) {
+    console.error("Gemini request failed:", err);
+    return null;
   }
 }
 
