@@ -1,17 +1,9 @@
-# hearo_app
+# Aplikasi Android Hearo AI
 
-A new Flutter project.
+Aplikasi Flutter untuk Hearo Sign, Hearo Voice, Hearo Learn, dan AI Assistant.
 
-## Getting Started
+- [lib/main.dart](lib/main.dart) adalah titik masuk Flutter.
+- [lib/services/api_service.dart](lib/services/api_service.dart) memuat konfigurasi API Android, pengenalan BISINDO, dan chatbot.
+- [assets/images](assets/images/) berisi media yang dipaketkan lewat [pubspec.yaml](pubspec.yaml), termasuk gambar isyarat, animasi, dan video.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Ikuti [panduan setup Android](../../SETUP_GUIDE.md#android) untuk menyiapkan toolchain, menjalankan layanan lokal, dan membuka aplikasi di perangkat. Dari root repositori, jalankan `cd mobile/frontend` sebelum menjalankan perintah Flutter seperti `flutter analyze`.

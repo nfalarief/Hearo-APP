@@ -1,13 +1,15 @@
 # Panduan menjalankan Hearo AI
 
-Pasang Git dan klon repositori. Mulai setiap blok yang diawali `cd` dari root `Hearo-APP` di terminal baru. Contoh memakai shell macOS/Linux. Untuk PowerShell, gunakan `Copy-Item` sebagai pengganti `cp` dan `curl.exe` untuk pemeriksaan HTTP.
+Pasang Git dan klon repositori. Mulai setiap blok yang diawali `cd` dari root `Hearo-APP` di terminal baru. Contoh memakai shell macOS/Linux. Untuk PowerShell, salin file dengan `Copy-Item .env.example .env` jika `.env` belum ada dan gunakan `curl.exe` untuk pemeriksaan HTTP.
 
 ```sh
 git clone https://github.com/nfalarief/Hearo-APP.git
 cd Hearo-APP
 ```
 
-Gunakan Node.js 22.12 atau versi 22.x yang lebih baru dan npm untuk Next.js, Prisma, serta Vite. Simpan nilai asli kredensial di file lingkungan lokal. Contoh di bawah harus disesuaikan dengan database dan penyedia layanan milik tim.
+Gunakan Node.js 22.12+ pada seri 22.x dan npm untuk Next.js, Prisma, serta Vite. Simpan nilai asli kredensial di file lingkungan lokal. Contoh di bawah harus disesuaikan dengan database dan penyedia layanan milik tim.
+
+Android dan web memakai API serta database masing-masing, sehingga keduanya dapat dijalankan terpisah. Skrip eksperimen di [mobile/ai/python](mobile/ai/python/) memakai data dan model relatif terhadap folder kerja itu sendiri. Skrip tersebut berada di luar alur setup layanan aplikasi.
 
 ## Android
 
@@ -115,7 +117,6 @@ DB_PASSWORD=contoh-password-lokal
 Jalankan `php artisan key:generate` jika `APP_KEY` masih kosong. Jalankan `storage:link` sekali untuk menyajikan file publik. Gunakan `php artisan serve --port=8001` jika port `8000` dipakai chatbot.
 
 ```sh
-php artisan key:generate
 php artisan migrate --seed
 php artisan storage:link
 php artisan serve

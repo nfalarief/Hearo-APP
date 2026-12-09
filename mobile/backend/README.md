@@ -1,59 +1,14 @@
-# Hearo AI — Backend API (Next.js + MySQL + JWT)
+# API Android Hearo AI
 
-Backend RESTful API untuk aplikasi mobile **Hearo AI** dibangun menggunakan **Next.js (App Router)**, **TypeScript**, **Prisma ORM**, dan **MySQL (XAMPP)** dengan keamanan autentikasi **JSON Web Token (JWT)**.
+API Next.js untuk autentikasi, profil, pembelajaran, permainan, dan data percakapan aplikasi Flutter. Prisma terhubung ke PostgreSQL dan autentikasi menggunakan JWT.
 
----
+## Menjalankan secara lokal
 
-## 🚀 Panduan Menjalankan Backend
+Ikuti [panduan API mobile](../../SETUP_GUIDE.md#1-postgresql-dan-api-mobile) untuk mengatur PostgreSQL dan menjalankan server. Dari root repositori, masuk ke `mobile/backend` sebelum menjalankan perintah npm untuk API.
 
-### 1. Prasyarat
-* **XAMPP**: Pastikan modul **Apache** dan **MySQL** berstatus **Running** (Port `3306`).
-* **Node.js**: Versi 18+ (Telah diuji pada Node.js v22).
+`npm run test:api` menjalankan skrip pemeriksaan level, registrasi, dan login. Gunakan database pengembangan karena skrip membuat akun. Untuk menghubungkan perangkat Android, ikuti [langkah Flutter dan USB](../../SETUP_GUIDE.md#4-aplikasi-flutter).
 
-### 2. Konfigurasi Lingkungan (`.env`)
-File `.env` sudah terkonfigurasi otomatis untuk XAMPP default:
-```env
-DATABASE_URL="mysql://root:@localhost:3306/hearo_db"
-JWT_SECRET="hearo_secret_access_token_key_change_in_production_2026"
-JWT_REFRESH_SECRET="hearo_secret_refresh_token_key_change_in_production_2026"
-PORT=3000
-```
-
-### 3. Perintah CLI
-Masuk ke folder backend:
-```bash
-cd "Hearo-APP/backend"
-```
-
-* **Sinkronisasi Database**:
-  ```bash
-  npm run db:push
-  ```
-* **Seeding Data Awal (Level, Abjad, Angka, Game & Quick Phrases)**:
-  ```bash
-  npm run db:seed
-  ```
-* **Menjalankan Server Pengembangan (Dev)**:
-  ```bash
-  npm run dev
-  ```
-  API akan aktif di: `http://localhost:3000`
-* **Menjalankan Pengujian API (Health Check)**:
-  ```bash
-  npm run test:api
-  ```
-
----
-
-## 📱 Catatan Koneksi dari Mobile (Flutter)
-
-* **Android Emulator**: Gunakan base URL `http://10.0.2.2:3000` (karena `localhost` di emulator merujuk ke device itu sendiri).
-* **HP Fisik (USB Debugging / Wi-Fi)**: Gunakan IP lokal laptop Anda (contoh: `http://192.168.1.15:3000`).
-* **iOS Simulator**: Gunakan `http://localhost:3000`.
-
----
-
-## 📖 Dokumentasi Endpoint API
+## Dokumentasi Endpoint API
 
 Semua respons menggunakan format standar:
 ```json

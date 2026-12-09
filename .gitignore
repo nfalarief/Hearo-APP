@@ -1,4 +1,4 @@
-# Root .gitignore for Hearo-APP (backend + Flutter frontend)
+# Root .gitignore for Hearo AI
 # ----------------------------------------------------------
 # General OS files
 .DS_Store
@@ -35,6 +35,8 @@ coverage/
 out/
 build/
 src/generated/prisma/
+# Local Flutter screenshots
+/mobile/frontend/flutter_*.png
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
@@ -68,8 +70,11 @@ web/build/
 /web/backend/storage/
 /web/backend/public/storage
 /web/frontend/dist/
+# Local outputs from the sign-language experiments
+/mobile/ai/python/data/
+/mobile/ai/python/data.pickle
+/mobile/ai/python/model.p
 # Misc
-*.pem
 .venv/
 venv/
 __pycache__/

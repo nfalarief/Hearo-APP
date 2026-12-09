@@ -110,20 +110,23 @@ Ikuti [panduan setup web](../SETUP_GUIDE.md#web) untuk menyiapkan MySQL, menjala
 
 ## Build Production
 
+Mulai setiap blok dari root repositori.
+
 Frontend:
 
 ```bash
-cd frontend
+cd web/frontend
+npm ci
 npm run build
 ```
 
-Hasil build berada di folder `frontend/dist/` dan dapat disajikan oleh
+Hasil build berada di folder `web/frontend/dist/` dan dapat disajikan oleh
 web server seperti Nginx, Apache, atau Caddy.
 
 Backend:
 
 ```bash
-cd backend
+cd web/backend
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan config:cache
@@ -138,7 +141,7 @@ Repositori ini menyertakan `Dockerfile` pada masing-masing folder:
 - `backend/Dockerfile` — PHP 8.2-FPM + ekstensi + Composer.
 - `frontend/Dockerfile` — build Vite menjadi file statis siap saji.
 
-Aplikasi dapat di-deploy menggunakan:
+Untuk Docker Compose, siapkan konfigurasi Compose dan reverse proxy di lingkungan deployment. Opsi deployment meliputi:
 
 - **Docker Compose** (MySQL + PHP-FPM + Caddy/Nginx).
 - **cPanel** dengan PHP 8.2/8.3 dan MySQL.
