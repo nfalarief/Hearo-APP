@@ -67,3 +67,47 @@ export async function POST(req: NextRequest) {
   }
 }
 
+// DELETE: Hapus frasa cepat kustom milik user yang sedang login
+export async function DELETE(req: NextRequest) {
+  const auth = requireAuth(req);
+  if ("errorResponse" in auth) {
+    return auth.errorResponse;
+  }
+
+  try {
+    const { searchParams } = new URL(req.url);
+    let phraseId = searchParams.get("id")?.trim() || "";
+
+    if (!phraseId) {
+      const body = await req.json().catch(() => null);
+      if (body && typeof body.id === "string") {
+        phraseId = body.id.trim();
+      }
+    }
+
+    if (!phraseId) {
+      return errorResponse("ID frasa cepat wajib disertakan.", 422);
+    }
+
+    const existing = await prisma.quickPhrase.findFirst({
+      where: {
+        id: phraseId,
+        userId: auth.user.userId,
+      },
+    });
+
+    if (!existing) {
+      return errorResponse("Frasa kustom tidak ditemukan atau bukan milik akun ini.", 404);
+    }
+
+    await prisma.quickPhrase.delete({
+      where: { id: existing.id },
+    });
+
+    return successResponse({ id: existing.id }, "Frasa cepat kustom berhasil dihapus.");
+  } catch (error) {
+    console.error("Delete Quick Phrase Error:", error);
+    return errorResponse("Gagal menghapus frasa cepat.", 500, error);
+  }
+}
+

@@ -6,6 +6,7 @@ import 'package:hearo_app/screens/login_screen.dart';
 import 'package:hearo_app/screens/data_diri_screen.dart';
 import 'package:hearo_app/screens/syarat_screen.dart';
 import 'package:hearo_app/services/api_service.dart';
+import 'package:hearo_app/services/voice_settings_service.dart';
 import 'package:hearo_app/screens/change_password_screen.dart';
 
 class HomeDrawer extends StatefulWidget {
@@ -23,10 +24,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
 
   // STATUS PENGATURAN SUARA
   bool isListenMode = true;
-  bool isBoyVoice = true;
-  bool isAdultMaleVoice = true;
-  bool isGirlVoice = true;
-  bool isAdultFemaleVoice = true;
+  AiVoiceType selectedVoice = AiVoiceType.boy;
 
   Map<String, String>? userData;
 
@@ -34,6 +32,46 @@ class _HomeDrawerState extends State<HomeDrawer> {
   void initState() {
     super.initState();
     _loadUser();
+    _loadVoiceSettings();
+  }
+
+  Future<void> _loadVoiceSettings() async {
+    final settings = await VoiceSettingsService.load();
+    if (!mounted) return;
+    setState(() {
+      isListenMode = settings.listenMode;
+      selectedVoice = settings.selectedVoice;
+    });
+  }
+
+  Future<void> _toggleListenMode(bool val) async {
+    setState(() {
+      isListenMode = val;
+    });
+    await VoiceSettingsService.setListenMode(val);
+  }
+
+  Future<void> _selectVoice(AiVoiceType voice, bool val) async {
+    if (!isListenMode) return;
+
+    if (!val) {
+      // Minimal 1 suara AI harus tetap aktif selama Listen Mode menyala.
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pilih suara lain untuk mengganti, atau matikan Listen Mode untuk menonaktifkan semua suara.',
+          ),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      selectedVoice = voice;
+    });
+    await VoiceSettingsService.setSelectedVoice(voice);
   }
 
   // MEMUAT DATA PENGGUNA
@@ -296,59 +334,47 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           subtitle: "text-to-speech\nspeech-to-text",
                           icon: Icons.hearing,
                           value: isListenMode,
-                          onChanged: (val) {
-                            setState(() {
-                              isListenMode = val;
-                            });
-                          },
+                          onChanged: _toggleListenMode,
                         ),
 
                         _buildToggleCard(
                           title: "Boy's Voice",
                           subtitle: "AI Voice",
                           icon: Icons.graphic_eq,
-                          value: isBoyVoice,
-                          onChanged: (val) {
-                            setState(() {
-                              isBoyVoice = val;
-                            });
-                          },
+                          value: isListenMode && selectedVoice == AiVoiceType.boy,
+                          enabled: isListenMode,
+                          onChanged: (val) => _selectVoice(AiVoiceType.boy, val),
                         ),
 
                         _buildToggleCard(
                           title: "Adult Male Voice",
                           subtitle: "AI Voice",
                           icon: Icons.graphic_eq,
-                          value: isAdultMaleVoice,
-                          onChanged: (val) {
-                            setState(() {
-                              isAdultMaleVoice = val;
-                            });
-                          },
+                          value: isListenMode &&
+                              selectedVoice == AiVoiceType.adultMale,
+                          enabled: isListenMode,
+                          onChanged: (val) =>
+                              _selectVoice(AiVoiceType.adultMale, val),
                         ),
 
                         _buildToggleCard(
                           title: "Girl's Voice",
                           subtitle: "AI Voice",
                           icon: Icons.graphic_eq,
-                          value: isGirlVoice,
-                          onChanged: (val) {
-                            setState(() {
-                              isGirlVoice = val;
-                            });
-                          },
+                          value: isListenMode && selectedVoice == AiVoiceType.girl,
+                          enabled: isListenMode,
+                          onChanged: (val) => _selectVoice(AiVoiceType.girl, val),
                         ),
 
                         _buildToggleCard(
                           title: "Adult Female Voice",
                           subtitle: "AI Voice",
                           icon: Icons.graphic_eq,
-                          value: isAdultFemaleVoice,
-                          onChanged: (val) {
-                            setState(() {
-                              isAdultFemaleVoice = val;
-                            });
-                          },
+                          value: isListenMode &&
+                              selectedVoice == AiVoiceType.adultFemale,
+                          enabled: isListenMode,
+                          onChanged: (val) =>
+                              _selectVoice(AiVoiceType.adultFemale, val),
                         ),
                       ],
                     ),
@@ -572,64 +598,68 @@ class _HomeDrawerState extends State<HomeDrawer> {
     required String subtitle,
     required IconData icon,
     required bool value,
-    required Function(bool) onChanged,
+    bool enabled = true,
+    required ValueChanged<bool>? onChanged,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 2,
-        vertical: 5,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 35,
-            height: 35,
-            decoration: BoxDecoration(
-              color: iconBlue,
-              borderRadius: BorderRadius.circular(7),
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 2,
+          vertical: 5,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 35,
+              height: 35,
+              decoration: BoxDecoration(
+                color: iconBlue,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: Icon(
+                icon,
+                color: Colors.white,
+                size: 21,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: Colors.white,
-              size: 21,
-            ),
-          ),
 
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
 
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: Colors.black87,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Colors.black87,
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 2),
+                  const SizedBox(height: 2),
 
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Colors.black54,
-                    height: 1.2,
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Colors.black54,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
 
-          CupertinoSwitch(
-            value: value,
-            activeColor: const Color(0xFF0D7DE3),
-            onChanged: onChanged,
-          ),
-        ],
+            CupertinoSwitch(
+              value: value,
+              activeTrackColor: const Color(0xFF0D7DE3),
+              onChanged: enabled ? onChanged : null,
+            ),
+          ],
+        ),
       ),
     );
   }
