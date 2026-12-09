@@ -162,12 +162,9 @@ class _SignScreenState extends State<SignScreen>
         final detections =
             (result.data['detections'] as List?) ?? [];
 
-        final bisindoOnly = detections
+        final chosen = detections
             .where((d) => d['kind'] == 'bisindo')
             .toList();
-
-        final chosen =
-            bisindoOnly.isNotEmpty ? bisindoOnly : detections;
 
         if (chosen.isEmpty) {
           // Tidak ada huruf baru.

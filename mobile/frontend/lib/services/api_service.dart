@@ -13,10 +13,10 @@ class ApiService {
     'API_BASE_URL',
     defaultValue: 'https://hearo-backend.vercel.app/api/v1',
   );
-  // URL layanan AI BISINDO Flask (untuk HP fisik via USB, jalankan: adb reverse tcp:5000 tcp:5000)
+  // URL layanan AI BISINDO Flask (cloud Railway; override lewat --dart-define=AI_BASE_URL=...)
   static const String aiBaseUrl = String.fromEnvironment(
     'AI_BASE_URL',
-    defaultValue: 'http://localhost:5000',
+    defaultValue: 'https://bisindo-service-production.up.railway.app',
   );
   // URL layanan MyChatBot FastAPI (untuk HP fisik via USB, jalankan: adb reverse tcp:8000 tcp:8000)
   static const String chatbotBaseUrl = String.fromEnvironment(
@@ -629,12 +629,12 @@ class ApiService {
   // 7. BISINDO AI DETECTION (Flask :5000)
   // ============================================================
 
-  /// Kirim frame kamera (JPEG/PNG) ke bisindo-service POST /api/detect
+  /// Kirim frame kamera (JPEG/PNG) ke bisindo-service POST /api/detect?mode=bisindo
   static Future<ApiResult> detectSign(List<int> imageBytes) async {
     try {
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('$aiBaseUrl/api/detect'),
+        Uri.parse('$aiBaseUrl/api/detect?mode=bisindo'),
       );
       request.files.add(
         http.MultipartFile.fromBytes(
@@ -645,7 +645,7 @@ class ApiService {
       );
 
       final streamedResponse = await request.send().timeout(
-        const Duration(seconds: 15),
+        const Duration(seconds: 25),
       );
       final response = await http.Response.fromStream(streamedResponse);
       final body = jsonDecode(response.body);

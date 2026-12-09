@@ -21,11 +21,18 @@ PREVIOUS_ALPHABET_WEIGHTS = ROOT / "runs" / "detect" / "bisindo_alphabet_yolov8n
 LEGACY_BISINDO_WEIGHTS = ROOT / "runs" / "detect" / "bisindo_yolov8n" / "weights" / "best.pt"
 OBJECT_WEIGHTS = MODEL_DIR / "yolov8n.pt"
 DEVICE = "0" if torch.cuda.is_available() else "cpu"
+ENABLE_OBJECT_DETECTION = os.getenv("ENABLE_OBJECT_DETECTION", "true").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
+PRELOAD_MODELS = os.getenv("PRELOAD_MODELS", "false").strip().lower() in ("1", "true", "yes")
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
-_models: tuple[YOLO, YOLO] | None = None
+_bisindo_model: YOLO | None = None
+_object_model: YOLO | None = None
 _model_lock = threading.Lock()
 _inference_lock = threading.Lock()
 
@@ -43,25 +50,38 @@ def get_bisindo_weights() -> Path:
     return ALPHABET_WEIGHTS
 
 
-def get_models() -> tuple[YOLO, YOLO]:
-    global _models
-    if _models is None:
+def get_bisindo_model() -> YOLO:
+    """Load and cache the BISINDO sign alphabet YOLO model lazily."""
+    global _bisindo_model
+    if _bisindo_model is None:
         with _model_lock:
-            if _models is None:
+            if _bisindo_model is None:
                 bisindo_weights = get_bisindo_weights()
                 if not bisindo_weights.is_file():
                     raise FileNotFoundError(
                         f"Bobot BISINDO tidak ditemukan: {bisindo_weights}. Jalankan python train.py terlebih dahulu."
                     )
                 app.logger.info("Loading BISINDO weights from %s", bisindo_weights)
-                bisindo = YOLO(str(bisindo_weights))
-                app.logger.info("Loading general object weights from %s", OBJECT_WEIGHTS)
+                _bisindo_model = YOLO(str(bisindo_weights))
+    return _bisindo_model
+
+
+def get_object_model() -> YOLO:
+    """Load and cache the general COCO object YOLO model lazily."""
+    global _object_model
+    if _object_model is None:
+        with _model_lock:
+            if _object_model is None:
                 object_weights = OBJECT_WEIGHTS if OBJECT_WEIGHTS.is_file() else ROOT / "yolov8n.pt"
                 if not object_weights.is_file():
                     raise FileNotFoundError(f"Bobot objek COCO tidak ditemukan: {object_weights}")
-                objects = YOLO(str(object_weights))
-                _models = (bisindo, objects)
-    return _models
+                app.logger.info("Loading general object weights from %s", object_weights)
+                _object_model = YOLO(str(object_weights))
+    return _object_model
+
+
+def get_models() -> tuple[YOLO, YOLO]:
+    return get_bisindo_model(), get_object_model()
 
 
 def _class_name(names, class_id: int) -> str:
@@ -103,12 +123,25 @@ def speech_tools():
     return render_template("speech.html")
 
 
+@app.get("/health")
+def health():
+    return jsonify(
+        {
+            "status": "ok",
+            "bisindo_ready": get_bisindo_weights().is_file(),
+            "objects_enabled": ENABLE_OBJECT_DETECTION,
+            "device": "GPU 0" if DEVICE == "0" else "CPU",
+        }
+    )
+
+
 @app.get("/api/status")
 def status():
     return jsonify(
         {
             "bisindo_ready": get_bisindo_weights().is_file(),
-            "objects_ready": OBJECT_WEIGHTS.is_file(),
+            "objects_ready": ENABLE_OBJECT_DETECTION and OBJECT_WEIGHTS.is_file(),
+            "objects_enabled": ENABLE_OBJECT_DETECTION,
             "device": "GPU 0" if DEVICE == "0" else "CPU",
         }
     )
@@ -125,18 +158,34 @@ def detect():
     if frame is None:
         return jsonify({"error": "Frame kamera tidak dapat dibaca."}), 400
 
+    mode = (request.args.get("mode") or request.form.get("mode") or "").strip().lower()
+    include_objects = mode != "bisindo" and ENABLE_OBJECT_DETECTION
+
     height, width = frame.shape[:2]
     try:
-        bisindo_model, object_model = get_models()
+        bisindo_model = get_bisindo_model()
+        object_model = get_object_model() if include_objects else None
         with _inference_lock:
             bisindo_result = bisindo_model.predict(frame, conf=0.35, imgsz=640, device=DEVICE, verbose=False)[0]
-            object_result = object_model.predict(frame, conf=0.35, imgsz=640, device=DEVICE, verbose=False)[0]
+            object_result = (
+                object_model.predict(frame, conf=0.35, imgsz=640, device=DEVICE, verbose=False)[0]
+                if object_model is not None
+                else None
+            )
         detections = _serialize_result(bisindo_result, "bisindo")
-        detections.extend(_serialize_result(object_result, "object"))
+        if object_result is not None:
+            detections.extend(_serialize_result(object_result, "object"))
         return jsonify({"width": width, "height": height, "detections": detections, "device": DEVICE})
     except Exception as error:  # Return a readable local-app error instead of an empty camera view.
         app.logger.exception("Inference failed")
         return jsonify({"error": str(error)}), 500
+
+
+if PRELOAD_MODELS:
+    try:
+        get_bisindo_model()
+    except Exception:
+        app.logger.exception("Failed to preload BISINDO model")
 
 
 if __name__ == "__main__":
