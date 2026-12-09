@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:gif_view/gif_view.dart';
 import 'intermediate_result_screen.dart';
@@ -7,17 +8,15 @@ class AdvancedQuizScreen extends StatefulWidget {
   const AdvancedQuizScreen({super.key});
 
   @override
-  State<AdvancedQuizScreen> createState() =>
-      _AdvancedQuizScreen();
+  State<AdvancedQuizScreen> createState() => _AdvancedQuizScreen();
 }
 
-class _AdvancedQuizScreen
-    extends State<AdvancedQuizScreen> {
+class _AdvancedQuizScreen extends State<AdvancedQuizScreen> {
   int? selectedAnswer;
   bool answered = false;
   bool isCorrect = false;
 
-  // Jawaban benar: opsi A 
+  // Jawaban benar: opsi A
   final int correctAnswer = 0;
 
   final List<String> options = [
@@ -40,6 +39,7 @@ class _AdvancedQuizScreen
       lessonId: 'quiz-advanced-1',
       userAnswer: options[index],
     );
+
     if (mounted && result.success && result.data != null) {
       setState(() {
         isCorrect = result.data['isCorrect'] == true;
@@ -169,7 +169,8 @@ class _AdvancedQuizScreen
                           value: 0.0,
                           minHeight: 25,
                           backgroundColor: const Color(0xff3695D0),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
+                          valueColor:
+                              const AlwaysStoppedAnimation<Color>(
                             Color(0xFFA7B0BC),
                           ),
                         ),
@@ -223,19 +224,19 @@ class _AdvancedQuizScreen
                         ),
                       ),
 
-                      // GIF INTERMEDIATE 2
+                      // GIF ADVANCED BARU
                       Transform.translate(
-                        offset: const Offset(-10, 20),
+                        offset: const Offset(25, 1),
                         child: Transform.scale(
                           scale: 1.48,
                           child: SizedBox(
                             width: gifAreaHeight * 0.99,
                             height: gifAreaHeight * 0.99,
                             child: GifView.asset(
-                              "assets/images/intermediate11.gif",
+                              "assets/images/advanced.gif",
                               fit: BoxFit.contain,
                               frameRate: 24,
-                              filterQuality: FilterQuality.low,
+                              filterQuality: FilterQuality.high,
                             ),
                           ),
                         ),
@@ -251,7 +252,8 @@ class _AdvancedQuizScreen
                   width: 235,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: const Color.fromARGB(255, 242, 250, 255).withOpacity(0.15),
+                    color: const Color.fromARGB(255, 242, 250, 255)
+                        .withOpacity(0.15),
                     borderRadius: BorderRadius.circular(15),
                     border: Border.all(
                       color: Colors.black,
@@ -272,7 +274,7 @@ class _AdvancedQuizScreen
 
                 const SizedBox(height: 26),
 
-                // PANEL PUTIH PILIHAN JAWABAN
+                // PANEL PUTIH PILIHAN JAWABAN              
                 Expanded(
                   child: Container(
                     width: double.infinity,
@@ -283,123 +285,123 @@ class _AdvancedQuizScreen
                         top: Radius.circular(32),
                       ),
                     ),
-                    child: Column(
-                      children: [
-                        // TEKS PETUNJUK
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            getInstructionText(),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: getInstructionColor(),
-                            ),
-                          ),
-                        ),
-
-                        // PILIHAN JAWABAN
-                        ...List.generate(options.length, (index) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 9),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(11),
-                              onTap: () => checkAnswer(index),
-                              child: AnimatedContainer(
-                                duration:
-                                    const Duration(milliseconds: 250),
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: getOptionColor(index),
-                                  borderRadius: BorderRadius.circular(11),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const SizedBox(width: 11),
-                                    CircleAvatar(
-                                      radius: 15,
-                                      backgroundColor:
-                                          const Color(0xff383838),
-                                      child: Text(
-                                        String.fromCharCode(65 + index),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 13),
-                                    Expanded(
-                                      child: Text(
-                                        options[index],
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                    ),
-                                    if (answered &&
-                                        index == correctAnswer)
-                                      const Padding(
-                                        padding: EdgeInsets.only(right: 12),
-                                        child: Icon(
-                                          Icons.check_circle,
-                                          color: Colors.white,
-                                          size: 21,
-                                        ),
-                                      ),
-                                    if (answered &&
-                                        index == selectedAnswer &&
-                                        !isCorrect)
-                                      const Padding(
-                                        padding: EdgeInsets.only(right: 12),
-                                        child: Icon(
-                                          Icons.cancel,
-                                          color: Colors.white,
-                                          size: 21,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-
-                        // TOMBOL COBA LAGI / LANJUTKAN
-                        if (answered)
-                          SizedBox(
-                            width: double.infinity,
-                            height: 46,
-                            child: ElevatedButton(
-                              onPressed: isCorrect
-                                  ? continueToResult
-                                  : retryAnswer,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    const Color(0xff0872C5),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(11),
-                                ),
-                              ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
                               child: Text(
-                                isCorrect ? "Lanjutkan" : "Coba lagi",
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                                getInstructionText(),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: getInstructionColor(),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+
+                            ...List.generate(options.length, (index) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 7),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(11),
+                                  onTap: () => checkAnswer(index),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 250),
+                                    height: 45,
+                                    decoration: BoxDecoration(
+                                      color: getOptionColor(index),
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const SizedBox(width: 11),
+                                        CircleAvatar(
+                                          radius: 15,
+                                          backgroundColor: const Color(0xff383838),
+                                          child: Text(
+                                            String.fromCharCode(65 + index),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 13),
+                                        Expanded(
+                                          child: Text(
+                                            options[index],
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.black,
+                                            ),
+                                          ),
+                                        ),
+                                        if (answered && index == correctAnswer)
+                                          const Padding(
+                                            padding: EdgeInsets.only(right: 12),
+                                            child: Icon(
+                                              Icons.check_circle,
+                                              color: Colors.white,
+                                              size: 21,
+                                            ),
+                                          ),
+                                        if (answered &&
+                                            index == selectedAnswer &&
+                                            !isCorrect)
+                                          const Padding(
+                                            padding: EdgeInsets.only(right: 12),
+                                            child: Icon(
+                                              Icons.cancel,
+                                              color: Colors.white,
+                                              size: 21,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+
+                            const Spacer(),
+
+                            if (answered)
+                              SizedBox(
+                                width: double.infinity,
+                                height: 42,
+                                child: ElevatedButton(
+                                  onPressed: isCorrect
+                                      ? continueToResult
+                                      : retryAnswer,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xff0872C5),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isCorrect ? "Lanjutkan" : "Coba lagi",
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
+
               ],
             );
           },
