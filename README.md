@@ -6,13 +6,19 @@ Proyek PJBL Tim DEMIKIAN · Program Studi Teknologi Rekayasa Perangkat Lunak · 
 
 [Rilis Android](https://github.com/nfalarief/Hearo-APP/releases) · [Desain Figma](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) · [Dokumentasi PJBL](https://drive.google.com/drive/folders/1uLsggy05urTlG-LnqIip6CIcDbZKTlvq?usp=drive_link) · [Panduan Setup](SETUP_GUIDE.md)
 
-**Web · Mockup kamus SIBI dan BISINDO**
+## Pratinjau Desain
+
+### Web — Kamus Isyarat
 
 ![Mockup kamus web Hearo AI dengan kartu alfabet dan pilihan SIBI atau BISINDO](docs/design/assets/web-dictionary-mockup.jpeg)
 
-**Android · Desain dasbor**
+Kartu alfabet bergambar dan pilihan SIBI atau BISINDO membantu pengguna mencari bentuk tangan untuk tiap huruf.
+
+### Android — Dasbor Hearo
 
 <img src="docs/design/assets/android-dashboard.png" width="280" alt="Desain dasbor Android Hearo AI dengan kartu Hearo Sign dan pintasan papan ketik, chat AI, serta tambah gestur">
+
+Dari dasbor, pengguna bisa membuka Hearo Sign lewat tombol **Buka**.
 
 ## Fitur
 
