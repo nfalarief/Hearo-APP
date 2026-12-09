@@ -18,7 +18,7 @@ Prototipe chatbot web sederhana menggunakan Python, FastAPI, dan OpenAI API. Mod
    pip install -r requirements.txt
    ```
 
-4. Salin `.env.example` menjadi `.env`, lalu isi `OPENAI_API_KEY` dengan API key yang valid. Jangan bagikan atau commit file `.env`.
+4. Buat file `.env` di folder ini, lalu isi `OPENAI_API_KEY` dengan API key yang valid. Jangan bagikan atau commit file `.env`.
    Jika file `.env` sudah ada, perbarui `SYSTEM_PROMPT` di dalamnya agar instruksi baru digunakan.
 5. Jalankan aplikasi:
 

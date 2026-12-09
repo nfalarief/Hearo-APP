@@ -1,146 +1,83 @@
 # Hearo AI
 
-Hearo AI helps Deaf and hard-of-hearing users communicate and learn sign language. The **Android app** brings together BISINDO alphabet recognition, voice and text tools, learning activities, and an AI assistant. The **web platform** supports classroom learning with a SIBI and BISINDO dictionary, teacher-led quizzes, and progress reports for students and parents.
+Hearo AI adalah proyek PJBL Tim DEMIKIAN dari Program Studi Teknologi Rekayasa Perangkat Lunak, Politeknik Negeri Lampung. Proyek ini mencakup aplikasi Android dan web untuk membantu komunikasi antara Teman Tuli dan teman dengar melalui bahasa isyarat, teks, dan suara.
 
-[Android setup](SETUP_GUIDE.md) · [Web setup](web/README.md) · [Figma Design](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) · [FigJam](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) · [Security policy](SECURITY.md)
+- [Rilis Android](https://github.com/nfalarief/Hearo-APP/releases)
+- [Dokumentasi PJBL](https://drive.google.com/drive/folders/1uLsggy05urTlG-LnqIip6CIcDbZKTlvq?usp=drive_link)
+- [Desain Figma mobile](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) · [FigJam mobile](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) · [FigJam web](https://www.figma.com/board/jSI5GLjkrXEnKXushCgfY9/HearoAi-Web?node-id=0-1)
+- [Panduan menjalankan Android dan web](SETUP_GUIDE.md) · [Repositori GitHub](https://github.com/nfalarief/Hearo-APP)
 
-![Hearo AI dashboard design preview](UI/UX/assets/Dashboard.png)
-
-## Android app
-
-The mobile app is built with Flutter and Dart. It connects to three services: a Next.js API for accounts and learning data, a Flask service for sign recognition, and a FastAPI service for the AI assistant.
-
-| Feature | What it does |
+| Desain mobile | Mockup web |
 | --- | --- |
-| Hearo Sign | Sends camera images to the Flask detection service. The repository includes YOLO model weights for recognizing the BISINDO alphabet. |
-| Hearo Voice | Supports communication through speech and text. Users can save frequently used phrases for later conversations. |
-| Hearo Learn | Organizes learning into levels, lessons, quizzes, and games. The mobile API records progress and scores. |
-| AI Assistant | Provides a chat interface connected to a FastAPI service. Model provider credentials are configured on the server. |
+| <img src="UI/UX/assets/Dashboard.png" width="225" alt="Desain dasbor Hearo AI di ponsel dengan kartu Hearo Sign"> | <img src="web/frontend/src/assets/hero-tablet-mockup.jpeg" width="480" alt="Mockup kamus web Hearo AI dengan kartu alfabet SIBI dan BISINDO"> |
 
-## Web platform
+## Fitur per platform
 
-The web platform uses React, Vite, and Tailwind CSS for the interface and Laravel, Sanctum, and MySQL for the API and data storage.
+Status merujuk pada implementasi dan bukti pengujian di checkout ini. **Implementasi tersedia · Belum terverifikasi** berarti kode tersedia dan hasil uji fitur dari antarmuka belum dapat dikonfirmasi. Skrip pemeriksaan API mobile mencakup autentikasi, daftar level, dan kuis. Koleksi Postman web memuat contoh registrasi orang tua. Artefak tersebut menyediakan langkah pemeriksaan dan belum menyertakan hasil uji fitur dari antarmuka. Lihat [skrip API](mobile/backend/src/test-api.ts), [skrip kuis](mobile/backend/src/test-quiz.ts), dan [koleksi Postman](web/backend/postman/collections/).
 
-| User | What they can do |
-| --- | --- |
-| Student | Join a class using a teacher’s code, browse the SIBI and BISINDO dictionary, practice sentence structure with Hearo Refine, complete quizzes, and review learning progress. |
-| Teacher | Create classes, share learning materials, assign quizzes, review results, and approve requests from parents to link a student account. |
-| Parent | Follow a linked student’s learning history, quiz results, and progress after the teacher approves the account link. |
-
-## Repository guide
-
-| Directory | Contents |
-| --- | --- |
-| [mobile/frontend](mobile/frontend/) | Flutter Android client. Its [API configuration](mobile/frontend/lib/services/api_service.dart) defines the addresses for the mobile API, sign detection service, and chatbot. |
-| [mobile/backend](mobile/backend/) | Next.js API for mobile accounts, profiles, learning progress, and other app data. Uses Prisma, MySQL, and JWT authentication. |
-| [mobile/ai/bisindo-service](mobile/ai/bisindo-service/) | Flask service for image inference, including YOLO model weights for BISINDO alphabet recognition. |
-| [mobile/ai/MyChatBot](mobile/ai/MyChatBot/) | FastAPI chatbot service and model provider integration. |
-| [web/frontend](web/frontend/) | React, Vite, and Tailwind CSS interface for students, teachers, and parents. |
-| [web/backend](web/backend/) | Laravel API for the web platform, including Sanctum authentication and MySQL storage. |
-| [mobile/ai/python](mobile/ai/python/) | Scripts for collecting sign samples, preparing datasets, training a classifier, and running inference. |
-| [UI/UX](UI/UX/) | Design documentation, dashboard preview, and prototype reference. |
-
-## Run locally
-
-Clone the repository first.
-
-```sh
-git clone https://github.com/nfalarief/Hearo-APP.git
-cd Hearo-APP
-```
-
-### Android
-
-Follow the [Android setup guide](SETUP_GUIDE.md) to prepare MySQL, install dependencies, and start the services below.
-
-| Service | Directory | Default local address |
-| --- | --- | --- |
-| Mobile API | `mobile/backend/` | `http://localhost:3000/api/v1` |
-| BISINDO detection | `mobile/ai/bisindo-service/` | `http://localhost:5000` |
-| AI chatbot | `mobile/ai/MyChatBot/` | `http://localhost:8000` |
-
-Configure the chatbot provider credentials in `mobile/ai/MyChatBot/.env`. For a USB-connected Android device with debugging enabled, forward the three service ports before launching Flutter.
-
-```sh
-adb reverse tcp:3000 tcp:3000
-adb reverse tcp:5000 tcp:5000
-adb reverse tcp:8000 tcp:8000
-
-cd mobile/frontend
-flutter pub get
-flutter run
-```
-
-Use a disposable local database for the demo seed. Generate your own JWT secrets and keep AI provider keys on the server.
-
-### Web
-
-Follow the [web setup guide](web/README.md) to configure the Laravel database, run migrations, and start the Vite frontend. The frontend reads the Laravel API address from `VITE_API_BASE_URL`.
-
-### Running Android and web together
-
-The mobile chatbot and Laravel both use port `8000` by default. To run them on the same machine, leave the chatbot on `8000` and start Laravel on `8001`. From the repository root, run:
-
-```sh
-cd web/backend
-php artisan serve --port=8001
-```
-
-Set the following value in the web frontend’s local environment, then restart Vite.
-
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8001/api
-```
-
-## Design and research
-
-The team used Design Thinking to study communication barriers, prototype accessible interactions, and evaluate usability. The associated research is titled *A Design Thinking Approach to Developing an AI-Driven Mobile Experience for Deaf Inclusivity*.
-
-| Resource | Link |
-| --- | --- |
-| Interface design | [Open HEARO PROJECT in Figma Design](https://www.figma.com/design/NJjAoekc5g2P1dMD6Z9AEq/HEARO-PROJECT?node-id=367-6217) |
-| Collaborative project board | [Open HEARO FIGJAM](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) |
-
-## Development team
-
-### Mobile development — Class of 2024
-
-| Name | Student ID | Role | Main focus |
+| Fitur | Android | Web | Cara mencoba |
 | --- | --- | --- | --- |
-| Naufal Arief Rahman | 24783091 | UI/UX Designer | Mobile interfaces, user flows, wireframes, Figma prototypes, and accessibility. |
-| Dede Aprizal | 24783075 | Documentation & Research | Research references, technical documentation, and project records. |
-| Muhammad Kelvin Azzufar | 24783088 | AI Developer | Computer vision, sign recognition models, and inference integration. |
-| Muhammad Adji Saputra | 24783120 | Frontend Developer | Flutter screens, navigation, and interactive components. |
-| Saddam Rexa Yaumi Arfah | 24783098 | Backend Developer | Mobile backend services, API integration, and data processing. |
+| Hearo Sign | Implementasi tersedia · Belum terverifikasi. Kamera mengirim gambar ke layanan Flask untuk mengenali alfabet BISINDO. | Belum terverifikasi. Deteksi gestur tampil di mockup. Kamus visual SIBI dan BISINDO tersedia dalam alur belajar web. | Di Android, buka Hearo Sign, izinkan kamera, lalu peragakan satu huruf BISINDO dengan layanan deteksi aktif. |
+| Hearo Voice | Implementasi tersedia · Belum terverifikasi. Pengenalan ucapan membutuhkan mikrofon dan layanan pengenalan suara Android. Pembacaan teks memakai mesin suara perangkat. Frasa tersimpan memakai API mobile. | Belum terverifikasi. | Di Android, buka Hearo Voice, izinkan mikrofon, ucapkan kalimat pendek, lalu coba putar teks dan simpan frasa. |
+| Hearo Learn | Implementasi tersedia · Belum terverifikasi. Materi, kuis, permainan, serta penyimpanan progres dan skor memakai API mobile. | Implementasi pembelajaran web tersedia · Belum terverifikasi. Kamus, materi kelas, kuis dan riwayat belajar memakai Laravel dan MySQL. | Di Android, masuk lalu pilih level dan kerjakan kuis. Di web, masuk sebagai murid, buka kamus, lalu gunakan kode kelas dari guru untuk mencoba materi dan kuis. |
+| AI Assistant | Antarmuka chat dan integrasi tersedia · Belum terverifikasi. Balasan bergantung pada FastAPI dan kredensial penyedia model di server. | Belum terverifikasi. Demo chat mandiri pada layanan FastAPI berstatus prototipe. | Di Android, buka AI Assistant dan kirim pesan teks setelah layanan chatbot siap. Prototipe dapat dibuka langsung melalui peramban dari alamat lokal chatbot di panduan. |
 
-### Web development — Class of 2025
+Di web, guru dapat mengelola kelas, materi dan kuis. Orang tua dapat memantau perkembangan murid setelah guru menyetujui tautan akun. Hearo Refine menyediakan latihan susunan kalimat SPOK. Ringkasan alur tiap peran ada di [dokumentasi web](web/README.md).
 
-| Name | Student ID | Role | Main focus |
+## Peta folder
+
+| Folder | Isi |
+| --- | --- |
+| [mobile/frontend](mobile/frontend/) | Aplikasi Android berbasis Flutter. |
+| [mobile/backend](mobile/backend/) | API Next.js untuk akun dan data belajar Android dengan Prisma dan PostgreSQL. |
+| [mobile/ai/bisindo-service](mobile/ai/bisindo-service/) | Layanan Flask dan bobot YOLO untuk pengenalan alfabet BISINDO. |
+| [mobile/ai/MyChatBot](mobile/ai/MyChatBot/) | Layanan FastAPI yang menghubungkan AI Assistant ke penyedia model. |
+| [mobile/ai/python](mobile/ai/python/) | Skrip pengumpulan sampel, penyiapan dataset, pelatihan, dan inferensi isyarat. |
+| [web/frontend](web/frontend/) | Aplikasi React dan Vite, termasuk halaman pengenalan serta dasbor murid, guru, dan orang tua. |
+| [web/backend](web/backend/) | API Laravel dengan autentikasi Sanctum dan penyimpanan MySQL. |
+| [UI/UX](UI/UX/) | Aset desain, catatan riset, dan referensi prototipe mobile. |
+
+## Desain dan riset
+
+Tim DEMIKIAN menggunakan Design Thinking untuk mempelajari hambatan komunikasi, merancang prototipe interaksi yang aksesibel, dan mengevaluasi kegunaan. Riset terkait berjudul *A Design Thinking Approach to Developing an AI-Driven Mobile Experience for Deaf Inclusivity*. Lihat [catatan desain mobile](UI/UX/docs/README.md).
+
+## Tim DEMIKIAN
+
+### Mobile 2024
+
+| Nama | NPM | Peran | Kontribusi |
 | --- | --- | --- | --- |
-| Yudhas Agali Arya Cogati | 25783068 | Backend Developer | Web APIs, server logic, and database integration. |
-| Chayara Alima | 25783109 | Data Developer | Dataset preparation, organization, and processing for web features. |
-| Diva Vi Baiti NurJanah | 25783113 | UX Researcher | User research, needs analysis, and web usability evaluation. |
-| Evo Ramadha Thoriq | 25783114 | Frontend Developer | Responsive layouts, interface implementation, and frontend functionality. |
-| Fauz Mulya Vaifriel | 25783116 | UI Designer | Visual design, reusable components, and interface consistency. |
-| Javier Farid Fatin | 25783120 | UX Designer | User flows, wireframes, and interaction design. |
+| Naufal Arief Rahman | 24783091 | Project Lead / UI/UX Designer | Mengarahkan proyek dan koordinasi tim, melakukan riset UI/UX, menyusun alur dan arsitektur informasi, merancang antarmuka mobile, wireframe dan prototipe interaktif Figma, serta mendukung evaluasi kegunaan dan aksesibilitas. |
+| Dede Aprizal | 24783075 | Documentation & Research | Referensi riset, dokumentasi teknis, dan arsip proyek. |
+| Muhammad Kelvin Azzufar | 24783088 | AI Developer | Visi komputer, model pengenalan isyarat, dan integrasi inferensi. |
+| Muhammad Adji Saputra | 24783120 | Frontend Developer | Layar Flutter, navigasi, dan komponen interaktif. |
+| Saddam Rexa Yaumi Arfah | 24783098 | Backend Developer | Layanan backend mobile, integrasi API, dan pemrosesan data. |
 
+### Web 2025
 
-### Analysis and design — Class of 2026
-
-| Name | Student ID | Role | Main focus |
+| Nama | NPM | Peran | Kontribusi |
 | --- | --- | --- | --- |
-| Ameli Hista Silya | 26783040 | Analysis & Design | Product requirements and user needs. |
-| Bunga Hairun Nisa | 26783044 | Analysis & Design | Feature analysis and design planning. |
-| Davi Alfarizki | 26783045 | Analysis & Design | System analysis and product requirements. |
-| Lefi Lista Taryana | 26783054 | Analysis & Design | Interface and user experience analysis. |
-| Reta Emanda Putri | 26783065 | Analysis & Design | Product research and design documentation. |
+| Yudhas Agali Arya Cogati | 25783068 | Backend Developer | API web, logika server, dan integrasi basis data. |
+| Chayara Alima | 25783109 | Data Developer | Penyiapan, pengorganisasian, dan pemrosesan dataset untuk fitur web. |
+| Diva Vi Baiti NurJanah | 25783113 | UX Researcher | Riset pengguna, analisis kebutuhan, dan evaluasi kegunaan web. |
+| Evo Ramadha Thoriq | 25783114 | Frontend Developer | Tata letak responsif, implementasi antarmuka, dan fungsi frontend. |
+| Fauz Mulya Vaifriel | 25783116 | UI Designer | Desain visual, komponen yang dapat digunakan ulang, dan konsistensi antarmuka. |
+| Javier Farid Fatin | 25783120 | UX Designer | Alur pengguna, wireframe, dan desain interaksi. |
 
-## Security
+### Analisis dan Desain 2026
 
-To report a vulnerability involving a Hearo AI component or user data, follow the private reporting instructions in [SECURITY.md](SECURITY.md).
+| Nama | NPM | Peran | Kontribusi |
+| --- | --- | --- | --- |
+| Ameli Hista Silya | 26783040 | Analisis dan Desain | Persyaratan produk dan kebutuhan pengguna. |
+| Bunga Hairun Nisa | 26783044 | Analisis dan Desain | Analisis fitur dan perencanaan desain. |
+| Davi Alfarizki | 26783045 | Analisis dan Desain | Analisis sistem dan persyaratan produk. |
+| Lefi Lista Taryana | 26783054 | Analisis dan Desain | Analisis antarmuka dan pengalaman pengguna. |
+| Reta Emanda Putri | 26783065 | Analisis dan Desain | Riset produk dan dokumentasi desain. |
 
-## License
+## Keamanan
 
-This project is developed for educational, research, and portfolio purposes.
+Laporkan kerentanan secara privat melalui petunjuk di [SECURITY.md](SECURITY.md).
 
-All rights reserved by the Hearo AI development team.
+## Lisensi
+
+Proyek ini dikembangkan untuk pendidikan, riset, dan portofolio. Seluruh hak cipta dimiliki Tim DEMIKIAN.

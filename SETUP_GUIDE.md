@@ -1,143 +1,146 @@
-# Hearo AI — Panduan Instalasi & Menjalankan Project
+# Panduan menjalankan Hearo AI
 
-Dokumen ini menjelaskan alur lengkap menjalankan seluruh komponen **Hearo AI** dari nol hingga dapat digunakan di perangkat mobile maupun dibagikan ke orang lain.
+Pasang Git dan klon repositori. Mulai setiap blok yang diawali `cd` dari root `Hearo-APP` di terminal baru. Contoh memakai shell macOS/Linux. Untuk PowerShell, gunakan `Copy-Item` sebagai pengganti `cp` dan `curl.exe` untuk pemeriksaan HTTP.
 
----
-
-## 1. Ringkasan Layanan & Port
-
-| Layanan | Folder | Teknologi | Port Default |
-| :--- | :--- | :--- | :--- |
-| Database | — | MySQL (Laragon / XAMPP) | `3306` |
-| Backend API | `mobile/backend/` | Next.js + Prisma + JWT | `3000` |
-| AI Deteksi Isyarat | `mobile/ai/bisindo-service/` | Python Flask + YOLOv8 | `5000` |
-| AI Chatbot | `mobile/ai/MyChatBot/` | Python FastAPI + OpenAI | `8000` |
-| Aplikasi Mobile | `mobile/frontend/` | Flutter (Android) | — |
-
----
-
-## 2. Prasyarat
-
-Pastikan perangkat Anda sudah terpasang:
-- **Git**
-- **Node.js** v18+ (disarankan v20/v22)
-- **Python** 3.10 atau 3.11
-- **Laragon** atau **XAMPP** (untuk MySQL)
-- **Flutter SDK**, **JDK 17**, dan **Android SDK** (`platform-tools` / `adb`)
-
----
-
-## 3. Alur Menjalankan Secara Lokal
-
-### Langkah 1 — Clone Repository
-```powershell
+```sh
 git clone https://github.com/nfalarief/Hearo-APP.git
 cd Hearo-APP
 ```
 
-### Langkah 2 — Siapkan Database MySQL (Laragon / XAMPP)
-1. Jalankan modul **MySQL** di Laragon/XAMPP (port `3306`).
-2. Buat database baru bernama `hearo_db`:
-   ```sql
-   CREATE DATABASE IF NOT EXISTS hearo_db;
-   ```
+Gunakan Node.js 22.12 atau versi 22.x yang lebih baru dan npm untuk Next.js, Prisma, serta Vite. Simpan nilai asli kredensial di file lingkungan lokal. Contoh di bawah harus disesuaikan dengan database dan penyedia layanan milik tim.
 
-### Langkah 3 — Jalankan Backend API (`mobile/backend/`)
-```powershell
+## Android
+
+Siapkan Flutter SDK dengan Dart yang memenuhi `^3.12.1`, JDK 17, Android SDK dan `adb`. Gunakan `flutter doctor` untuk memeriksa toolchain. Urutannya adalah PostgreSQL, API mobile, layanan BISINDO dan chatbot sesuai fitur yang akan dicoba, lalu Flutter.
+
+### 1. PostgreSQL dan API mobile
+
+Nyalakan PostgreSQL di port `5432`. Buat database lokal kosong bernama `hearo_mobile` dan siapkan pengguna basis data yang dapat membuat tabel di sana. Buat `mobile/backend/.env` sebelum memasang dependensi karena `npm ci` menjalankan generator Prisma.
+
+```dotenv
+DATABASE_URL=postgresql://hearo_dev:contoh-password-lokal@127.0.0.1:5432/hearo_mobile
+JWT_SECRET=ganti-dengan-secret-acak-untuk-access-token
+JWT_REFRESH_SECRET=ganti-dengan-secret-acak-lain-untuk-refresh-token
+```
+
+Gunakan dua nilai acak yang berbeda untuk JWT. Jika sudah ada `.env.local`, periksa URL database di file itu karena konfigurasi Prisma membacanya lebih dahulu. Jalankan sinkronisasi skema dan seed hanya pada database pengembangan lokal.
+
+```sh
 cd mobile/backend
-npm install
-```
-Buat file `.env` di dalam `mobile/backend/` dengan isi:
-```env
-DATABASE_URL="mysql://root:@localhost:3306/hearo_db"
-JWT_SECRET="hearo_secret_access_token_key_change_in_production_2026"
-JWT_REFRESH_SECRET="hearo_secret_refresh_token_key_change_in_production_2026"
-PORT=3000
-```
-*(Sesuaikan user/password MySQL jika Laragon/XAMPP Anda menggunakan password.)*
-
-Lalu sinkronkan schema, isi data awal, dan jalankan server:
-```powershell
+npm ci
 npm run db:push
 npm run db:seed
 npm run dev
 ```
-Backend aktif di `http://localhost:3000`.
-> **Akun Demo:** Username `hearo` (atau email `hearo@hearo.ai`) · Password `password123`
 
-### Langkah 4 — Jalankan Layanan AI BISINDO (`mobile/ai/bisindo-service/`)
-Buka terminal baru di root repositori:
-```powershell
+Dari terminal lain, jalankan `curl -fsS http://127.0.0.1:3000/api/v1/learn/levels` dan periksa bahwa respons JSON berisi daftar level. Akun demo lokal dari seed adalah `hearo` dengan kata sandi `password123`.
+
+### 2. Layanan pengenalan BISINDO
+
+Gunakan Python 3.10 atau 3.11 dan virtual environment terpisah untuk setiap layanan Python. Di PowerShell, aktifkan masing-masing environment dengan `.\.venv\Scripts\Activate.ps1` setelah membuatnya.
+
+```sh
 cd mobile/ai/bisindo-service
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 python app.py
 ```
-Layanan AI aktif di `http://127.0.0.1:5000` (cek status di `http://127.0.0.1:5000/api/status`).
 
-### Langkah 5 — Jalankan Layanan AI Chatbot (`mobile/ai/MyChatBot/`)
-Buka terminal baru di root repositori:
-```powershell
+Jalankan `curl -fsS http://127.0.0.1:5000/api/status` dan periksa bahwa `bisindo_ready` bernilai `true`. Bobot model berada di `models/`. Untuk uji inferensi, gunakan kamera dari Hearo Sign atau buka demo Flask di `http://127.0.0.1:5000/`.
+
+### 3. Layanan AI Assistant
+
+Buat `mobile/ai/MyChatBot/.env` dengan kredensial penyedia model. `OPENAI_BASE_URL` bersifat opsional untuk endpoint yang kompatibel dengan OpenAI. `OPENAI_MODEL` memakai `gpt-4o-mini` secara default.
+
+```dotenv
+OPENAI_API_KEY=ganti-dengan-api-key-penyedia
+OPENAI_MODEL=gpt-4o-mini
+```
+
+```sh
 cd mobile/ai/MyChatBot
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-Salin `.env.example` menjadi `.env`, lalu isi `OPENAI_API_KEY` dengan API key yang valid:
-```powershell
-copy .env.example .env
+
+Jalankan `curl -fsS http://127.0.0.1:8000/api/health` untuk memeriksa server. Buka prototipe chat di `http://127.0.0.1:8000/` atau gunakan `/docs` untuk mencoba `POST /api/chat`. Kirim pesan teks untuk memeriksa bahwa penyedia model bisa memberi balasan.
+
+### 4. Aplikasi Flutter
+
+Aktifkan USB debugging di perangkat Android, sambungkan perangkat, lalu setujui permintaan izin debugging. Periksa perangkat dengan `adb devices` dan `flutter devices`. Jika beberapa perangkat terhubung, pilih serial yang sama melalui `adb -s SERIAL` dan `flutter run -d SERIAL`.
+
+```sh
+cd mobile/frontend
+adb reverse tcp:3000 tcp:3000
+adb reverse tcp:5000 tcp:5000
+adb reverse tcp:8000 tcp:8000
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1 --dart-define=AI_BASE_URL=http://127.0.0.1:5000 --dart-define=CHATBOT_BASE_URL=http://127.0.0.1:8000
 ```
-Jalankan server chatbot:
-```powershell
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+Nilai `--dart-define` mengarahkan aplikasi ke layanan lokal melalui USB. Masuk dengan akun demo lokal dan buka Hearo Learn untuk memeriksa koneksi API. Berikan izin kamera untuk Hearo Sign dan mikrofon untuk pengenalan ucapan di Hearo Voice.
+
+Untuk APK yang akan dipakai tanpa USB, gunakan `flutter build apk --release` dari `mobile/frontend` dengan ketiga `--dart-define` yang mengarah ke layanan HTTPS yang dapat dijangkau perangkat. APK tersedia di `mobile/frontend/build/app/outputs/flutter-apk/app-release.apk`.
+
+## Web
+
+Siapkan PHP 8.2 atau lebih baru dengan ekstensi Laravel dan `pdo_mysql`, Composer, serta MySQL 8. Urutannya adalah MySQL, API Laravel, lalu Vite. Untuk menjalankan web bersama chatbot Android, gunakan port `8001` untuk Laravel dan ubah `VITE_API_BASE_URL` ke `http://127.0.0.1:8001/api` sebelum memulai Vite.
+
+### 1. MySQL dan API Laravel
+
+Nyalakan MySQL di port `3306`. Buat database lokal kosong bernama `hearo_web` dan siapkan pengguna yang berhak menjalankan migrasi. Salin `.env.example` jika `.env` belum ada.
+
+```sh
+cd web/backend
+test -f .env || cp .env.example .env
+mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
+composer install
 ```
-Chatbot aktif di `http://127.0.0.1:8000` (Swagger docs: `http://127.0.0.1:8000/docs`).
 
-### Langkah 6 — Jalankan Aplikasi Mobile Flutter (`mobile/frontend/`)
-1. Aktifkan **Developer Options** dan **USB Debugging** di HP Android, lalu sambungkan kabel USB dan tekan **Allow** pada pop-up izin debugging di layar HP.
-2. Buka terminal baru dan aktifkan port forwarding USB (`adb reverse`):
-   ```powershell
-   adb reverse tcp:3000 tcp:3000
-   adb reverse tcp:5000 tcp:5000
-   adb reverse tcp:8000 tcp:8000
-   ```
-3. Install dependensi Flutter dan jalankan ke HP:
-   ```powershell
-   cd mobile\hearo_app
-   flutter pub get
-   flutter run
-   ```
-   Atau build & install APK debug:
-   ```powershell
-   flutter build apk --debug
-   adb install -r build\app\outputs\flutter-apk\app-debug.apk
-   ```
+Atur database di `web/backend/.env`. Edit nilai `APP_URL` jika Laravel memakai port `8001`.
 
----
+```dotenv
+APP_URL=http://127.0.0.1:8000
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=hearo_web
+DB_USERNAME=hearo_web_dev
+DB_PASSWORD=contoh-password-lokal
+```
 
-## 4. Agar Bisa Digunakan Oleh Orang Lain (Tanpa Kabel USB / Publik)
+Jalankan `php artisan key:generate` jika `APP_KEY` masih kosong. Jalankan `storage:link` sekali untuk menyajikan file publik. Gunakan `php artisan serve --port=8001` jika port `8000` dipakai chatbot.
 
-Secara default, aplikasi mobile memakai `localhost` dengan bantuan `adb reverse`. Jika APK ingin dibagikan dan dipakai orang lain tanpa kabel USB:
+```sh
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
 
-1. **Dalam Satu Jaringan Wi-Fi (Testing Bersama):**
-   - Cek IP lokal laptop Anda (misalnya `192.168.1.15` lewat perintah `ipconfig`).
-   - Ubah `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `mobile/frontend/lib/services/api_service.dart` dari `localhost` ke IP laptop tersebut:
-     ```dart
-     static const String baseUrl = 'http://192.168.1.15:3000/api/v1';
-     static const String aiBaseUrl = 'http://192.168.1.15:5000';
-     static const String chatbotBaseUrl = 'http://192.168.1.15:8000';
-     ```
-   - Jalankan service agar menerima koneksi jaringan:
-     - `mobile/ai/bisindo-service/app.py`: ubah `host="127.0.0.1"` menjadi `host="0.0.0.0"`.
-     - `mobile/ai/MyChatBot`: jalankan `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
-     - Pastikan Windows Firewall mengizinkan port `3000`, `5000`, dan `8000`.
-2. **Untuk Penggunaan Publik / Produksi (Internet):**
-   - Deploy `mobile/backend/`, `mobile/ai/bisindo-service/`, `mobile/ai/MyChatBot/`, dan database MySQL ke server/VPS/cloud (gunakan domain HTTPS dan reverse proxy seperti Nginx).
-   - Arahkan `baseUrl`, `aiBaseUrl`, dan `chatbotBaseUrl` di `api_service.dart` ke URL server publik tersebut.
-3. **Build APK Rilis untuk Dibagikan:**
-   ```powershell
-   cd mobile\hearo_app
-   flutter build apk --release
-   ```
-   Bagikan file hasil build di `mobile/frontend/build/app/outputs/flutter-apk/app-release.apk`.
+Periksa `/up` dengan `curl -fsS http://127.0.0.1:8000/up`. Untuk menguji data dan autentikasi, lanjutkan dari frontend dan buka kamus setelah masuk. Pengiriman OTP reset kata sandi memerlukan transport email yang berfungsi.
+
+### 2. Frontend React
+
+```sh
+cd web/frontend
+npm ci
+test -f .env || cp .env.example .env
+```
+
+Atur `web/frontend/.env` agar mengarah ke API Laravel.
+
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+```
+
+```sh
+npm run dev
+```
+
+Buka alamat yang dicetak Vite, biasanya `http://localhost:5173/`. Dari halaman pengenalan, daftar dan masuk sebagai murid lalu buka kamus untuk memeriksa koneksi Laravel dan isi database. Untuk mencoba materi dan kuis, buat kelas dari akun guru dan gunakan kode kelas di akun murid. Jalankan `npm run build` dari `web/frontend` untuk menghasilkan `web/frontend/dist/`.
+
+Lihat [dokumentasi web](web/README.md) untuk rincian peran dan catatan deployment.

@@ -18,7 +18,7 @@
 
 ---
 
-## Tentang Hearo
+## Tentang Hearo AI
 
 **Hearo AI** adalah aplikasi web pembelajaran bahasa isyarat yang membantu
 siswa Tuli dan Hard-of-Hearing belajar **SIBI** dan **BISINDO**, memahami
@@ -102,70 +102,9 @@ latihan perbaikan kalimat, dan dashboard pemantauan dalam satu platform.
 
 ---
 
-## Menjalankan Secara Lokal
+## Menjalankan secara lokal
 
-### Prasyarat
-- Node.js 20+
-- PHP 8.2+
-- Composer
-- MySQL 8 (atau MariaDB)
-
-Jalankan setiap bagian dari root repo di terminal terpisah.
-
-### 1. Backend Laravel
-
-```bash
-cd web/backend
-
-composer install
-mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
-test -f .env || cp .env.example .env
-php artisan key:generate
-```
-
-Sesuaikan konfigurasi database di `backend/.env`:
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=hearo_ai_db
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Lalu jalankan migrasi dan server:
-
-```bash
-php artisan migrate --seed
-php artisan storage:link
-php artisan serve
-```
-
-API berjalan di `http://127.0.0.1:8000/api`.
-
-### 2. Frontend React
-
-```bash
-cd web/frontend
-
-npm ci
-test -f .env || cp .env.example .env
-```
-
-Isi `frontend/.env`:
-
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000/api
-```
-
-Jalankan aplikasi:
-
-```bash
-npm run dev
-```
-
-Frontend berjalan di `http://localhost:5173`.
+Ikuti [panduan setup web](../SETUP_GUIDE.md#web) untuk menyiapkan MySQL, menjalankan API Laravel, dan menghubungkan frontend Vite.
 
 ---
 
