@@ -8,11 +8,11 @@ Proyek PJBL Tim DEMIKIAN · Program Studi Teknologi Rekayasa Perangkat Lunak · 
 
 **Web · Mockup kamus SIBI dan BISINDO**
 
-![Mockup kamus web Hearo AI dengan kartu alfabet dan pilihan SIBI atau BISINDO](web/frontend/src/assets/hero-tablet-mockup.jpeg)
+![Mockup kamus web Hearo AI dengan kartu alfabet dan pilihan SIBI atau BISINDO](docs/design/assets/web-dictionary-mockup.jpeg)
 
 **Android · Desain dasbor**
 
-<img src="UI/UX/assets/Dashboard.png" width="280" alt="Desain dasbor Android Hearo AI dengan kartu Hearo Sign dan pintasan papan ketik, chat AI, serta tambah gestur">
+<img src="docs/design/assets/android-dashboard.png" width="280" alt="Desain dasbor Android Hearo AI dengan kartu Hearo Sign dan pintasan papan ketik, chat AI, serta tambah gestur">
 
 ## Fitur
 
@@ -44,10 +44,10 @@ Untuk Android, jalankan PostgreSQL dan API mobile, siapkan layanan AI sesuai fit
 | [mobile/backend](mobile/backend/) | API Next.js untuk akun dan data belajar Android dengan Prisma dan PostgreSQL. |
 | [mobile/ai/bisindo-service](mobile/ai/bisindo-service/) | Layanan Flask dan bobot YOLO untuk pengenalan alfabet BISINDO. |
 | [mobile/ai/MyChatBot](mobile/ai/MyChatBot/) | Layanan FastAPI yang menghubungkan AI Assistant ke penyedia model. |
-| [mobile/ai/python](mobile/ai/python/) | Skrip pengumpulan sampel, penyiapan dataset, pelatihan, dan inferensi isyarat. |
+| [mobile/ai/python](mobile/ai/python/) | Skrip eksperimen terpisah untuk pengumpulan sampel, penyiapan dataset, pelatihan, dan inferensi isyarat. |
 | [web/frontend](web/frontend/) | Aplikasi React dan Vite, termasuk halaman pengenalan serta dasbor murid, guru, dan orang tua. |
 | [web/backend](web/backend/) | API Laravel dengan autentikasi Sanctum dan penyimpanan MySQL. |
-| [UI/UX](UI/UX/) | Aset desain, catatan riset, dan referensi prototipe mobile. |
+| [docs/design](docs/design/) | Aset desain, catatan riset, dan referensi prototipe mobile. |
 
 ## Tim DEMIKIAN
 
@@ -93,7 +93,7 @@ Untuk Android, jalankan PostgreSQL dan API mobile, siapkan layanan AI sesuai fit
 
 ## Desain dan riset
 
-Tim DEMIKIAN menggunakan Design Thinking untuk mempelajari hambatan komunikasi, merancang prototipe interaksi yang aksesibel, dan mengevaluasi kegunaan. Riset terkait berjudul *A Design Thinking Approach to Developing an AI-Driven Mobile Experience for Deaf Inclusivity*. Lihat [catatan desain mobile](UI/UX/docs/README.md).
+Tim DEMIKIAN menggunakan Design Thinking untuk mempelajari hambatan komunikasi, merancang prototipe interaksi yang aksesibel, dan mengevaluasi kegunaan. Riset terkait berjudul *A Design Thinking Approach to Developing an AI-Driven Mobile Experience for Deaf Inclusivity*. Lihat [catatan desain mobile](docs/design/README.md).
 
 [FigJam mobile](https://www.figma.com/board/9yFDS9SbCjgKNGObVWWJEO/HEARO-FIGJAM?node-id=0-1) · [FigJam web](https://www.figma.com/board/jSI5GLjkrXEnKXushCgfY9/HearoAi-Web?node-id=0-1) · [Repositori GitHub](https://github.com/nfalarief/Hearo-APP)
 
