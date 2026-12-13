@@ -154,7 +154,7 @@ class IntermediatePauseScreen extends StatelessWidget {
                             children: [
                               Padding(
                                 padding: EdgeInsets.only(
-                                  top: visualHeight * 0.035,
+                                  top: visualHeight * 0.040,
                                 ),
                                 child: Text(
                                   'Jawaban \nbenar!',
@@ -163,7 +163,7 @@ class IntermediatePauseScreen extends StatelessWidget {
                                     color: Colors.white,
                                     fontSize: (screenWidth * 0.07)
                                         .clamp(23.0, 28.0),
-                                    height: 1.4,
+                                    height: 1.0,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

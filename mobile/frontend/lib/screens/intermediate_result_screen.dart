@@ -1,26 +1,37 @@
 
 import 'package:flutter/material.dart';
-import 'intermediate_screen.dart';
-import 'learn_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'intermediate_level_screen.dart';
 
 class IntermediateResultScreen extends StatelessWidget {
-  const IntermediateResultScreen({super.key});
+  final int level;
 
-  void _restart(BuildContext context) {
+  const IntermediateResultScreen({
+    super.key,
+    this.level = 1,
+  });
+
+  Future<void> _continue(BuildContext context) async {
+    // Simpan level tertinggi yang sudah terbuka.
+    final prefs = await SharedPreferences.getInstance();
+    final currentUnlockedLevel =
+        prefs.getInt('unlockedIntermediateLevel') ?? 1;
+
+    if (level >= currentUnlockedLevel) {
+      await prefs.setInt(
+        'unlockedIntermediateLevel',
+        level + 1,
+      );
+    }
+
+    if (!context.mounted) return;
+
+    // Kembali ke halaman pilihan level.
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
-        builder: (_) => const IntermediateScreen(),
-      ),
-      (route) => false,
-    );
-  }
-
-  void _exit(BuildContext context) {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const LearnScreen(),
+        builder: (_) => const IntermediateLevelScreen(),
       ),
       (route) => false,
     );
@@ -39,7 +50,10 @@ class IntermediateResultScreen extends StatelessWidget {
             final titleHeight = screenHeight * 0.075;
 
             final resultAreaHeight =
-                (screenHeight * 0.62).clamp(0.0, screenHeight * 0.68);
+                (screenHeight * 0.62).clamp(
+              0.0,
+              screenHeight * 0.68,
+            );
 
             final panelHeight =
                 screenHeight - titleHeight - resultAreaHeight;
@@ -50,18 +64,13 @@ class IntermediateResultScreen extends StatelessWidget {
             final medalSize =
                 (screenWidth * 0.17).clamp(45.0, 68.0);
 
-            // Card lebih pendek dan memiliki jarak dari panel putih.
             final cardHeight = resultAreaHeight * 0.37;
             final cardTop = resultAreaHeight - cardHeight - 20;
 
-            // Posisi tulisan tetap seperti sebelumnya.
             final textOffset = resultAreaHeight * 0.04;
 
             final buttonHeight =
                 (panelHeight * 0.25).clamp(38.0, 58.0);
-
-            final buttonGap =
-                (panelHeight * 0.08).clamp(8.0, 16.0);
 
             return Column(
               children: [
@@ -146,8 +155,6 @@ class IntermediateResultScreen extends StatelessWidget {
                               width: 1,
                             ),
                           ),
-
-                          // TULISAN TETAP PADA POSISI SEBELUMNYA
                           child: Transform.translate(
                             offset: Offset(0, -textOffset),
                             child: Column(
@@ -168,11 +175,9 @@ class IntermediateResultScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-
                                 SizedBox(
                                   height: cardHeight * 0.045,
                                 ),
-
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text(
@@ -225,7 +230,7 @@ class IntermediateResultScreen extends StatelessWidget {
                   ),
                 ),
 
-                // PANEL PUTIH DAN TOMBOL
+                // PANEL PUTIH DAN TOMBOL LANJUT
                 Expanded(
                   child: Container(
                     width: double.infinity,
@@ -239,30 +244,17 @@ class IntermediateResultScreen extends StatelessWidget {
                         top: Radius.circular(40),
                       ),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _buildButton(
-                          text: 'RESTART',
-                          color: const Color(0xffFFC629),
-                          textColor: Colors.black,
-                          onTap: () => _restart(context),
-                          width: screenWidth * 0.76,
-                          height: buttonHeight,
-                          fontSize:
-                              (screenHeight * 0.019).clamp(12.0, 15.0),
-                        ),
-                        SizedBox(height: buttonGap),
-                        _buildButton(
-                          text: 'EXIT',
-                          color: const Color(0xffF52216),
-                          onTap: () => _exit(context),
-                          width: screenWidth * 0.76,
-                          height: buttonHeight,
-                          fontSize:
-                              (screenHeight * 0.019).clamp(12.0, 15.0),
-                        ),
-                      ],
+                    child: Center(
+                      child: _buildButton(
+                        text: 'LANJUT',
+                        color: const Color(0xffFFC629),
+                        textColor: Colors.black,
+                        onTap: () => _continue(context),
+                        width: screenWidth * 0.76,
+                        height: buttonHeight,
+                        fontSize:
+                            (screenHeight * 0.019).clamp(12.0, 15.0),
+                      ),
                     ),
                   ),
                 ),

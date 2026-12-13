@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import 'intermediate_quiz1_screen.dart';
 
 class IntermediateScreen extends StatelessWidget {
-  const IntermediateScreen({super.key});
+  final int level;
+
+  const IntermediateScreen({
+    super.key,
+    this.level = 1,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +20,6 @@ class IntermediateScreen extends StatelessWidget {
             final screenHeight = constraints.maxHeight;
             final screenWidth = constraints.maxWidth;
 
-            // Ukuran komponen menyesuaikan layar HP.
             final headerHeight = screenHeight * 0.10;
             final imageHeight = screenHeight * 0.36;
             final circleSize = screenWidth * 0.58;
@@ -28,10 +32,10 @@ class IntermediateScreen extends StatelessWidget {
                 /// HEADER
                 SizedBox(
                   height: headerHeight,
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       "Intermediate",
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
@@ -165,7 +169,7 @@ class IntermediateScreen extends StatelessWidget {
                                         ),
                                         _buildDetailRow(
                                           "Level",
-                                          "1",
+                                          "$level",
                                         ),
                                         _buildDetailRow(
                                           "Waktu",
@@ -210,13 +214,25 @@ class IntermediateScreen extends StatelessWidget {
                                   const Color(0xff0058BD),
                                   buttonHorizontalMargin,
                                   () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const IntermediateQuiz1Screen(),
-                                      ),
-                                    );
+                                    if (level == 1) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const IntermediateQuiz1Screen(),
+                                        ),
+                                      );
+                                    } else {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Soal untuk Level $level belum tersedia.',
+                                          ),
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                    }
                                   },
                                 ),
 

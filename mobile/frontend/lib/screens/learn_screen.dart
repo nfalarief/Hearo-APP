@@ -1,10 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'beginner_screen.dart';
-import 'intermediate_screen.dart';
+import 'intermediate_level_screen.dart';
 import 'learn_panduan_screen.dart';
-import 'advanced_screen.dart';
 import 'home_screen.dart';
+import 'advanced_level_screen.dart';
 
 class LearnScreen extends StatelessWidget {
   const LearnScreen({super.key});
@@ -31,7 +30,7 @@ class LearnScreen extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: InkWell(
-                       onTap: () {
+                        onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -136,7 +135,7 @@ class LearnScreen extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (context) =>
-                                const IntermediateScreen(),
+                                const IntermediateLevelScreen(),
                           ),
                         );
                       },
@@ -151,8 +150,7 @@ class LearnScreen extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                const AdvancedScreen(),
+                            builder: (_) => const AdvancedLevelScreen(),
                           ),
                         );
                       },
