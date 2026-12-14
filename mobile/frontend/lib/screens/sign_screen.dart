@@ -1,6 +1,8 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import '../services/api_service.dart';
+import '../services/voice_settings_service.dart';
 import 'speach_screen.dart';
 import 'panduan_screen.dart';
 
@@ -18,6 +20,9 @@ class _SignScreenState extends State<SignScreen>
   bool isDetecting = false;
   bool isRecording = false;
   String _lastDetectedLetters = '';
+  final FlutterTts _flutterTts = FlutterTts();
+  bool _isSpeaking = false;
+  bool _ttsInitialized = false;
 
   String? detectedText;
   String? errorMessage;
@@ -124,10 +129,95 @@ class _SignScreenState extends State<SignScreen>
     }
   }
 
+  Future<void> _speakDetectedText() async {
+    if (_isSpeaking) {
+      await _flutterTts.stop();
+      if (mounted) {
+        setState(() {
+          _isSpeaking = false;
+        });
+      }
+      return;
+    }
+
+    final text = detectedText?.trim() ?? '';
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Belum ada hasil scan untuk disuarakan.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      if (!_ttsInitialized) {
+        await _flutterTts.awaitSpeakCompletion(true);
+        _flutterTts.setCompletionHandler(() {
+          if (mounted) {
+            setState(() {
+              _isSpeaking = false;
+            });
+          }
+        });
+        _flutterTts.setCancelHandler(() {
+          if (mounted) {
+            setState(() {
+              _isSpeaking = false;
+            });
+          }
+        });
+        _ttsInitialized = true;
+      }
+
+      final settings = await VoiceSettingsService.applyToTts(_flutterTts);
+      if (!mounted) return;
+
+      if (!settings.listenMode) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Listen Mode nonaktif. Aktifkan di menu Account untuk memutar suara.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        _isSpeaking = true;
+      });
+
+      final result = await _flutterTts.speak(text);
+      if (!mounted) return;
+
+      setState(() {
+        _isSpeaking = false;
+      });
+
+      if (result != 1) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal memutar suara pada perangkat ini.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSpeaking = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyuarakan hasil scan: $e')),
+      );
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _cameraController?.dispose();
+    _flutterTts.stop();
     super.dispose();
   }
 
@@ -679,13 +769,13 @@ class _SignScreenState extends State<SignScreen>
 
                           // SPEAKER
                           _buildFooterButton(
-                            icon: Icons.volume_up,
+                            icon: _isSpeaking
+                                ? Icons.volume_off
+                                : Icons.volume_up,
                             backgroundColor: Colors.transparent,
                             size: 45,
                             iconSize: 36,
-                            onTap: () {
-                              // Fungsi speaker ditambahkan nanti.
-                            },
+                            onTap: _speakDetectedText,
                           ),
                         ],
                       ),

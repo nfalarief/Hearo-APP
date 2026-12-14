@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/memory_audio_button.dart';
 import 'memory_peragaan10.dart';
 import 'memory_practice_screen.dart';
 
@@ -237,24 +238,7 @@ class MemorySoal10 extends StatelessWidget {
                           const SizedBox(height: 25),
 
                           // TOMBOL AUDIO
-                          TextButton.icon(
-                            onPressed: () {
-                              // Tambahkan fungsi pemutar audio di sini.
-                            },
-                            icon: const Icon(
-                              Icons.volume_up,
-                              color: Color.fromARGB(255, 40, 55, 168),
-                              size: 19,
-                            ),
-                            label: const Text(
-                              "Putar audio kata",
-                              style: TextStyle(
-                                color: Color.fromARGB(255, 40, 55, 168),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+                          const MemoryAudioButton(word: 'Sama-sama'),
                         ],
                       ),
                     ),
