@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class KeyboardScreen extends StatefulWidget {
@@ -9,14 +10,13 @@ class KeyboardScreen extends StatefulWidget {
 
 class _KeyboardScreenState extends State<KeyboardScreen> {
   final TextEditingController controller = TextEditingController();
-  
-  List<String> selectedSigns = []; 
+
+  List<String> selectedSigns = [];
 
   void _onLetterTapped(String letter) {
     setState(() {
       selectedSigns.add(letter);
-      
-      // buat huruf pertama kapital
+
       if (controller.text.isEmpty || controller.text.endsWith(" ")) {
         controller.text += letter.toUpperCase();
       } else {
@@ -28,7 +28,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   void _onSpaceTapped() {
     setState(() {
       if (selectedSigns.isNotEmpty && selectedSigns.last != " ") {
-        selectedSigns.add(" "); 
+        selectedSigns.add(" ");
         controller.text += " ";
       }
     });
@@ -37,10 +37,14 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   void _onBackspaceTapped() {
     setState(() {
       if (selectedSigns.isNotEmpty) {
-        selectedSigns.removeLast(); 
+        selectedSigns.removeLast();
       }
+
       if (controller.text.isNotEmpty) {
-        controller.text = controller.text.substring(0, controller.text.length - 1);
+        controller.text = controller.text.substring(
+          0,
+          controller.text.length - 1,
+        );
       }
     });
   }
@@ -70,7 +74,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                   ),
                   const Expanded(
                     child: Padding(
-                      padding: EdgeInsets.only(top: 6.0), 
+                      padding: EdgeInsets.only(top: 6.0),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -80,10 +84,10 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                               color: Colors.white,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
-                              height: 1.0, 
+                              height: 1.0,
                             ),
                           ),
-                          SizedBox(height: 2), 
+                          SizedBox(height: 2),
                           Text(
                             "Isyarat Menjadi Teks",
                             style: TextStyle(
@@ -96,10 +100,11 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 48), 
+                  const SizedBox(width: 48),
                 ],
               ),
             ),
+
             const SizedBox(height: 20),
 
             Container(
@@ -115,13 +120,15 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  
                   Expanded(
                     child: selectedSigns.isEmpty
                         ? const Center(
                             child: Text(
                               "Belum ada isyarat",
-                              style: TextStyle(color: Colors.white54, fontSize: 16),
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 16,
+                              ),
                             ),
                           )
                         : SingleChildScrollView(
@@ -129,14 +136,15 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                             child: Row(
                               children: selectedSigns.map((sign) {
                                 if (sign == " ") {
-                                  return const SizedBox(width: 20); 
+                                  return const SizedBox(width: 20);
                                 }
+
                                 return Container(
                                   margin: const EdgeInsets.only(right: 10),
                                   width: 60,
                                   height: 60,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF007EDA), 
+                                    color: const Color(0xFF007EDA),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                   child: Padding(
@@ -144,8 +152,15 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                                     child: Image.asset(
                                       "assets/images/keyboard/$sign.png",
                                       fit: BoxFit.contain,
-                                      errorBuilder: (context, error, stackTrace) => 
-                                          const Icon(Icons.image_not_supported, color: Colors.white54),
+                                      errorBuilder: (
+                                        context,
+                                        error,
+                                        stackTrace,
+                                      ) =>
+                                          const Icon(
+                                        Icons.image_not_supported,
+                                        color: Colors.white54,
+                                      ),
                                     ),
                                   ),
                                 );
@@ -153,21 +168,12 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                             ),
                           ),
                   ),
-                  const SizedBox(height: 10), 
+
+                  const SizedBox(height: 10),
 
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 4.0), 
-                        child: Icon(
-                          Icons.volume_up_rounded,
-                          color: Colors.white,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      
                       Expanded(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -175,7 +181,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                             TextField(
                               controller: controller,
                               readOnly: true,
-                              textAlign: TextAlign.center, 
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 32,
@@ -183,7 +189,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                               ),
                               decoration: const InputDecoration(
                                 border: InputBorder.none,
-                                isDense: true, 
+                                isDense: true,
                                 contentPadding: EdgeInsets.zero,
                                 hintText: "Halo",
                                 hintStyle: TextStyle(
@@ -191,9 +197,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8), 
-                            
-                            // Garis putih
+                            const SizedBox(height: 8),
                             Container(
                               height: 1.5,
                               color: Colors.white70,
@@ -206,6 +210,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                 ],
               ),
             ),
+
             const SizedBox(height: 25),
 
             Expanded(
@@ -221,31 +226,58 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                   children: [
                     Expanded(
                       child: GridView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 25,
+                        ),
                         itemCount: 26,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 4,
                           mainAxisSpacing: 16,
                           crossAxisSpacing: 16,
-                          childAspectRatio: 1.0,
+                          childAspectRatio: 0.85,
                         ),
                         itemBuilder: (context, index) {
-                          String letter = String.fromCharCode(97 + index); 
+                          String letter = String.fromCharCode(97 + index);
 
                           return InkWell(
                             borderRadius: BorderRadius.circular(16),
-                            onTap: () => _onLetterTapped(letter), 
+                            onTap: () => _onLetterTapped(letter),
                             child: Container(
                               decoration: BoxDecoration(
                                 color: const Color(0xFF007EDA),
                                 borderRadius: BorderRadius.circular(16),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Image.asset(
-                                  "assets/images/keyboard/$letter.png",
-                                  fit: BoxFit.contain,
-                                ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        10,
+                                        8,
+                                        10,
+                                        2,
+                                      ),
+                                      child: Image.asset(
+                                        "assets/images/keyboard/$letter.png",
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 7),
+                                    child: Text(
+                                      letter.toUpperCase(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           );
@@ -254,15 +286,15 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                     ),
 
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25), 
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
                       child: Row(
                         children: [
                           Expanded(
-                            flex: 3, 
+                            flex: 3,
                             child: SizedBox(
                               height: 55,
                               child: ElevatedButton(
-                                onPressed: _onSpaceTapped, 
+                                onPressed: _onSpaceTapped,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF007EDA),
                                   elevation: 0,
@@ -282,25 +314,24 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                             ),
                           ),
                           const SizedBox(width: 15),
-                          
                           Expanded(
-                            flex: 1, 
+                            flex: 1,
                             child: SizedBox(
                               height: 55,
                               child: ElevatedButton(
-                                onPressed: _onBackspaceTapped, 
+                                onPressed: _onBackspaceTapped,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xffFF453A),
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(15),
                                   ),
-                                  padding: EdgeInsets.zero, 
+                                  padding: EdgeInsets.zero,
                                 ),
                                 child: const Icon(
-                                  Icons.backspace, 
+                                  Icons.backspace,
                                   color: Colors.white,
-                                  size: 28, 
+                                  size: 28,
                                 ),
                               ),
                             ),

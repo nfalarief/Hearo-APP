@@ -1,110 +1,117 @@
 
 import 'package:flutter/material.dart';
 import 'advanced_quiz_screen.dart';
-import 'learn_screen.dart';
 
 class AdvancedScreen extends StatelessWidget {
-  const AdvancedScreen({super.key});
+  final int level;
+
+  const AdvancedScreen({
+    super.key,
+    this.level = 1,
+  });
+
+  static const Color subjectColor = Color(0xFF48B4FF);
+  static const Color predicateColor = Color(0xFFFFC247);
+  static const Color objectColor = Color(0xFF54D68B);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xff0076CC),
       body: SafeArea(
-        child: Column(
-          children: [
-            /// HEADER
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 20,
-              ),
-              child: const Center(
-                child: Text(
-                  "Advanced",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final screenHeight = constraints.maxHeight;
+            final screenWidth = constraints.maxWidth;
 
-            /// KONTEN UTAMA
-            Expanded(
-              child: Stack(
-                children: [
-                  /// BACKGROUND PUTIH BAGIAN BAWAH
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      height: MediaQuery.of(context).size.height * 0.30,
-                      decoration: const BoxDecoration(
+            final headerHeight = screenHeight * 0.09;
+            final imageHeight = screenHeight * 0.29;
+            final circleSize = screenWidth * 0.46;
+            final characterHeight = imageHeight * 0.90;
+            final cardHorizontalMargin = screenWidth * 0.10;
+            final buttonHorizontalMargin = screenWidth * 0.10;
+
+            return Column(
+              children: [
+                SizedBox(
+                  height: headerHeight,
+                  child: const Center(
+                    child: Text(
+                      'Advanced',
+                      style: TextStyle(
                         color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(40),
-                        ),
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-
-                  /// KONTEN YANG BISA DI-SCROLL
-                  SingleChildScrollView(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          /// GAMBAR DAN LINGKARAN
-                          SizedBox(
-                            height: 320,
-                            child: Stack(
-                              alignment: Alignment.bottomCenter,
-                              clipBehavior: Clip.none,
-                              children: [
-                                /// LINGKARAN PUTIH + BAYANGAN
-                                Positioned(
-                                  bottom: 45,
-                                  child: Container(
-                                    width: 250,
-                                    height: 250,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.white.withOpacity(0.9),
-                                          blurRadius: 55,
-                                          spreadRadius: 18,
-                                        ),
-                                        BoxShadow(
-                                          color: Colors.white.withOpacity(0.5),
-                                          blurRadius: 80,
-                                          spreadRadius: 25,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-
-                                /// GAMBAR KARAKTER
-                                Image.asset(
-                                  "assets/images/orang.png",
-                                  height: 340,
-                                  fit: BoxFit.contain,
-                                ),
-                              ],
+                ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          height: screenHeight * 0.30,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(40),
                             ),
                           ),
-
-                          /// KARTU INFORMASI - DINAIKKAN 20 PIXEL
-                          Transform.translate(
-                            offset: const Offset(0, -20),
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 50),
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 20,
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: screenHeight * 0.015,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            SizedBox(
+                              height: imageHeight,
+                              width: double.infinity,
+                              child: Stack(
+                                alignment: Alignment.bottomCenter,
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned(
+                                    bottom: imageHeight * 0.05,
+                                    child: Container(
+                                      width: circleSize,
+                                      height: circleSize,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.white.withOpacity(0.9),
+                                            blurRadius: 55,
+                                            spreadRadius: 18,
+                                          ),
+                                          BoxShadow(
+                                            color: Colors.white.withOpacity(0.5),
+                                            blurRadius: 80,
+                                            spreadRadius: 25,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  Image.asset(
+                                    'assets/images/orang.png',
+                                    height: characterHeight,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              margin: EdgeInsets.symmetric(
+                                horizontal: cardHorizontalMargin,
+                              ),
+                              padding: EdgeInsets.symmetric(
+                                vertical: screenHeight * 0.018,
                                 horizontal: 12,
                               ),
                               decoration: BoxDecoration(
@@ -119,14 +126,14 @@ class AdvancedScreen extends StatelessWidget {
                                 ],
                               ),
                               child: Column(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  /// TULISAN DAN DETAIL
                                   Transform.translate(
                                     offset: const Offset(0, -8),
                                     child: Column(
                                       children: [
                                         const Text(
-                                          "Advanced",
+                                          'Advanced',
                                           style: TextStyle(
                                             color: Colors.white,
                                             fontSize: 18,
@@ -135,29 +142,61 @@ class AdvancedScreen extends StatelessWidget {
                                         ),
                                         const SizedBox(height: 5),
                                         const Text(
-                                          "Uji pemahaman isyaratmu.",
+                                          'Tingkatkan kemampuan isyaratmu.',
+                                          textAlign: TextAlign.center,
                                           style: TextStyle(
-                                            color: Color.fromARGB(
-                                              249,
-                                              255,
-                                              255,
-                                              255,
-                                            ),
+                                            color: Colors.white,
                                             fontSize: 12,
                                           ),
                                         ),
-                                        const SizedBox(height: 15),
-
-                                        _buildDetailRow("Jumlah soal", "1"),
-                                        _buildDetailRow("Level", "1"),
-                                        _buildDetailRow("Waktu", "±3 menit"),
+                                        const SizedBox(height: 12),
+                                        const Text(
+                                          'Mengenal Pola Kalimat S-P-O',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        const Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            _SpoLegend(
+                                              letter: 'S',
+                                              description: 'Subjek',
+                                              color: subjectColor,
+                                            ),
+                                            _SpoLegend(
+                                              letter: 'P',
+                                              description: 'Predikat',
+                                              color: predicateColor,
+                                            ),
+                                            _SpoLegend(
+                                              letter: 'O',
+                                              description: 'Objek',
+                                              color: objectColor,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 12),
+                                        _buildDetailRow(
+                                          'Jumlah soal',
+                                          '1',
+                                        ),
+                                        _buildDetailRow(
+                                          'Level',
+                                          '$level',
+                                        ),
+                                        _buildDetailRow(
+                                          'Waktu',
+                                          '±3 menit',
+                                        ),
                                       ],
                                     ),
                                   ),
-
-                                  const SizedBox(height: 25),
-
-                                  /// KOTAK PROGRESS
+                                  SizedBox(height: screenHeight * 0.015),
                                   Container(
                                     width: double.infinity,
                                     padding: const EdgeInsets.symmetric(
@@ -168,7 +207,7 @@ class AdvancedScreen extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Text(
-                                      "PROGRESS 0%",
+                                      'PROGRESS 0%',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: Colors.white,
@@ -180,53 +219,55 @@ class AdvancedScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          /// TOMBOL START LEARNING
-                          _buildButton(
-                            "START LEARNING",
-                            const Color(0xff0058BD),
-                            const Color(0xff003F8A),
-                            () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const AdvancedQuizScreen(),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildButton(
+                                  'START LEARNING',
+                                  const Color(0xff0058BD),
+                                  buttonHorizontalMargin,
+                                  () {
+                                    if (level == 1) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              AdvancedQuizScreen(
+                                                level: level,
+                                              ),
+                                        ),
+                                      );
+                                    } else {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Soal untuk Level $level belum tersedia.',
+                                          ),
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                    }
+                                  },
                                 ),
-                              );
-                            },
-                          ),
-
-                          /// JARAK ANTARA KEDUA TOMBOL
-                          const SizedBox(height: 30),
-
-                          /// TOMBOL EXIT
-                          _buildButton(
-                            "EXIT",
-                            const Color(0xffB42318),
-                            const Color(0xff80170F),
-                            () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const LearnScreen(),
+                                SizedBox(height: screenHeight * 0.012),
+                                _buildButton(
+                                  'EXIT',
+                                  const Color(0xffB42318),
+                                  buttonHorizontalMargin,
+                                  () => Navigator.pop(context),
                                 ),
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 30),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -249,7 +290,7 @@ class AdvancedScreen extends StatelessWidget {
             ),
           ),
           const Text(
-            ":",
+            ':',
             style: TextStyle(
               color: Colors.white,
               fontSize: 13,
@@ -272,63 +313,87 @@ class AdvancedScreen extends StatelessWidget {
     );
   }
 
-  /// TOMBOL DENGAN EFEK TIMBUL 3D
   Widget _buildButton(
     String text,
     Color color,
-    Color bottomColor,
+    double horizontalMargin,
     VoidCallback onTap,
   ) {
-    return SizedBox(
-      width: double.infinity,
-      height: 66,
-      child: Stack(
-        children: [
-          /// LAPISAN BAWAH
-          Positioned(
-            top: 5,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 50),
-              decoration: BoxDecoration(
-                color: bottomColor,
-                borderRadius: BorderRadius.circular(35),
-              ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(25),
+      child: Container(
+        width: double.infinity,
+        height: 55,
+        margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(25),
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.4),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
             ),
+          ],
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
           ),
-
-          /// TOMBOL UTAMA
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 5,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 50),
-              child: ElevatedButton(
-                onPressed: onTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: color,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _SpoLegend extends StatelessWidget {
+  final String letter;
+  final String description;
+  final Color color;
+
+  const _SpoLegend({
+    required this.letter,
+    required this.description,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            letter,
+            style: const TextStyle(
+              color: Color(0xFF162B45),
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          description,
+          style: TextStyle(
+            color: color,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
     );
   }
 }

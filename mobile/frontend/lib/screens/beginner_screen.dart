@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'alphabet_screen.dart';
 import 'angka_screen.dart';
@@ -8,13 +9,11 @@ class BeginnerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Background dasar biru terang 
-      backgroundColor: const Color(0xFF087EDA), 
-      
+      backgroundColor: const Color(0xFF087EDA),
       body: SafeArea(
         child: Column(
           children: [
-            
+            // HEADER
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 20,
@@ -42,63 +41,96 @@ class BeginnerScreen extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  const SizedBox(width: 34), 
+                  const SizedBox(width: 34),
                 ],
               ),
             ),
 
+            // PANEL UTAMA
             Expanded(
               child: Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF102A43), 
+                  color: Color(0xFF102A43),
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(35),
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 40, left: 20, right: 20),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      
-                      // Abjad
-                      _buildFixedCard("assets/images/abjat.png", () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AlphabetScreen(),
-                          ),
-                        );
-                      }),
-                      
-                      // Angka
-                      _buildFixedCard("assets/images/angka.png", () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AngkaScreen(),
-                          ),
-                        );
-                      }),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    const spacing = 16.0;
+                    const horizontalPadding = 20.0;
 
-                    ],
-                  ),
+                    final cardWidth =
+                        (constraints.maxWidth -
+                            (horizontalPadding * 2) -
+                            spacing) /
+                        2;
+
+                    final cardHeight = cardWidth * 1.19;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        top: 40,
+                        left: horizontalPadding,
+                        right: horizontalPadding,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: cardWidth,
+                            height: cardHeight,
+                            child: _buildFixedCard(
+                              "assets/images/abjat.png",
+                              () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const AlphabetScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+
+                          const SizedBox(width: spacing),
+
+                          SizedBox(
+                            width: cardWidth,
+                            height: cardHeight,
+                            child: _buildFixedCard(
+                              "assets/images/angka.png",
+                              () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const AngkaScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
-            
           ],
         ),
       ),
     );
   }
 
+  // CARD ALPHABET DAN ANGKA
   Widget _buildFixedCard(String imagePath, VoidCallback onTap) {
     return Container(
-      width: 160,  
-      height: 190,
+      width: double.infinity,
+      height: double.infinity,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -113,23 +145,23 @@ class BeginnerScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          
           Expanded(
             child: Image.asset(
               imagePath,
-              fit: BoxFit.contain, 
+              fit: BoxFit.contain,
             ),
           ),
-          
+
           const SizedBox(height: 15),
-          
-          // Tombol Pelajari
+
+          // TOMBOL PELAJARI
           InkWell(
             onTap: onTap,
             child: Container(
               height: 40,
+              width: double.infinity,
               decoration: BoxDecoration(
-                color: const Color(0xFF087EDA), 
+                color: const Color(0xFF087EDA),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -152,7 +184,6 @@ class BeginnerScreen extends StatelessWidget {
               ),
             ),
           ),
-          
         ],
       ),
     );

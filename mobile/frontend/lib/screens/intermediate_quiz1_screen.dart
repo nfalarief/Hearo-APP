@@ -40,6 +40,7 @@ class _IntermediateQuiz1ScreenState
       lessonId: 'quiz-intermediate-1',
       userAnswer: options[index],
     );
+
     if (mounted && result.success && result.data != null) {
       setState(() {
         isCorrect = result.data['isCorrect'] == true;
@@ -111,95 +112,108 @@ class _IntermediateQuiz1ScreenState
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final screenHeight = constraints.maxHeight;
+            final height = constraints.maxHeight;
+            final width = constraints.maxWidth;
 
-            final gifAreaHeight =
-                (screenHeight * 0.32).clamp(190.0, 260.0);
+            // Ukuran dibuat berdasarkan tinggi layar.
+            final headerHeight = height * 0.065;
+            final progressHeight = height * 0.035;
+            final gifAreaHeight = height * 0.285;
+            final questionHeight = height * 0.065;
+
+            final circleSize = (gifAreaHeight * 0.88)
+                .clamp(130.0, 230.0);
+
+            final gifSize = (gifAreaHeight * 0.90)
+                .clamp(130.0, 230.0);
 
             return Column(
               children: [
-                const SizedBox(height: 8),
-
-                // HEADER
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-                          Icons.arrow_back,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                      const Spacer(),
-                      const Text(
-                        "Intermediate",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 23,
-                        ),
-                      ),
-                      const Spacer(),
-                      const Text(
-                        "1/2",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                // PROGRESS BAR
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 25),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(30),
-                        child: LinearProgressIndicator(
-                          value: 0.0,
-                          minHeight: 25,
-                          backgroundColor: const Color(0xff3695D0),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFFA7B0BC),
+                /// HEADER
+                SizedBox(
+                  height: headerHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: Colors.white,
+                            size: 27,
                           ),
                         ),
-                      ),
-                      const Text(
-                        "PROGRESS 0%",
-                        style: TextStyle(
-                          color: Color.fromARGB(255, 0, 0, 0),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                        const Spacer(),
+                        const Text(
+                          "Intermediate",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 21,
+                          ),
                         ),
-                      ),
-                    ],
+                        const Spacer(),
+                        const Text(
+                          "1/2",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 28),
+                /// PROGRESS BAR
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 25),
+                  child: SizedBox(
+                    height: progressHeight,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(30),
+                          child: const LinearProgressIndicator(
+                            value: 0.0,
+                            minHeight: 25,
+                            backgroundColor: Color(0xff3695D0),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Color(0xFFA7B0BC),
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          "PROGRESS 0%",
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
 
-                // GIF DAN LINGKARAN PUTIH
+                SizedBox(height: height * 0.015),
+
+                /// GIF DAN LINGKARAN
                 SizedBox(
                   width: double.infinity,
-                  height: gifAreaHeight + 35,
+                  height: gifAreaHeight,
                   child: Stack(
                     alignment: Alignment.center,
                     clipBehavior: Clip.none,
                     children: [
-                      // LINGKARAN PUTIH DAN GLOW
                       Container(
-                        width: gifAreaHeight * 0.92,
-                        height: gifAreaHeight * 0.92,
+                        width: circleSize,
+                        height: circleSize,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Colors.white,
@@ -222,15 +236,13 @@ class _IntermediateQuiz1ScreenState
                           ],
                         ),
                       ),
-
-                      // GIF DIPERBESAR, DIGESER, DAN DIPERLANCAR
                       Transform.translate(
-                        offset: const Offset(-25, 20),
+                        offset: const Offset(-15, 10),
                         child: Transform.scale(
-                          scale: 1.48,
+                          scale: 1.40,
                           child: SizedBox(
-                            width: gifAreaHeight * 0.99,
-                            height: gifAreaHeight * 0.99,
+                            width: gifSize,
+                            height: gifSize,
                             child: GifView.asset(
                               "assets/images/intermediate1.gif",
                               fit: BoxFit.contain,
@@ -244,38 +256,48 @@ class _IntermediateQuiz1ScreenState
                   ),
                 ),
 
-                const SizedBox(height: 18),
+                SizedBox(height: height * 0.012),
 
-                // PERTANYAAN
-                Container(
-                  width: 235,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: const Color(0xff1688D4),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(
-                      color: const Color(0xff064B83),
-                    ),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      "Apa arti isyarat ini?",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
+                /// PERTANYAAN
+                SizedBox(
+                  height: questionHeight,
+                  child: Center(
+                    child: Container(
+                      width: width * 0.62,
+                      height: questionHeight * 0.85,
+                      decoration: BoxDecoration(
+                        color: const Color(0xff1688D4),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: const Color(0xff064B83),
+                        ),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          "Apa arti isyarat ini?",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
 
-                const SizedBox(height: 26),
+                SizedBox(height: height * 0.012),
 
-                // PANEL PUTIH PILIHAN JAWABAN
+                /// PANEL JAWABAN
                 Expanded(
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 10),
+                    padding: EdgeInsets.fromLTRB(
+                      width * 0.055,
+                      height * 0.012,
+                      width * 0.055,
+                      height * 0.012,
+                    ),
                     decoration: const BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.vertical(
@@ -284,31 +306,35 @@ class _IntermediateQuiz1ScreenState
                     ),
                     child: Column(
                       children: [
-                        // TEKS PETUNJUK
+                        /// PETUNJUK
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: EdgeInsets.only(
+                            bottom: height * 0.012,
+                          ),
                           child: Text(
                             getInstructionText(),
                             textAlign: TextAlign.center,
+                            maxLines: 2,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: height * 0.015,
                               fontWeight: FontWeight.w600,
                               color: getInstructionColor(),
                             ),
                           ),
                         ),
 
-                        // PILIHAN JAWABAN
+                        /// PILIHAN JAWABAN
                         ...List.generate(options.length, (index) {
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 9),
+                            padding: EdgeInsets.only(
+                              bottom: height * 0.009,
+                            ),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(11),
                               onTap: () => checkAnswer(index),
                               child: AnimatedContainer(
-                                duration:
-                                    const Duration(milliseconds: 250),
-                                height: 48,
+                                duration: const Duration(milliseconds: 250),
+                                height: (height * 0.055).clamp(38.0, 48.0),
                                 decoration: BoxDecoration(
                                   color: getOptionColor(index),
                                   borderRadius: BorderRadius.circular(11),
@@ -317,7 +343,7 @@ class _IntermediateQuiz1ScreenState
                                   children: [
                                     const SizedBox(width: 11),
                                     CircleAvatar(
-                                      radius: 15,
+                                      radius: 14,
                                       backgroundColor:
                                           const Color(0xff383838),
                                       child: Text(
@@ -333,8 +359,8 @@ class _IntermediateQuiz1ScreenState
                                     Expanded(
                                       child: Text(
                                         options[index],
-                                        style: const TextStyle(
-                                          fontSize: 14,
+                                        style: TextStyle(
+                                          fontSize: height * 0.016,
                                           fontWeight: FontWeight.w600,
                                           color: Colors.black,
                                         ),
@@ -368,20 +394,21 @@ class _IntermediateQuiz1ScreenState
                           );
                         }),
 
-                        // TOMBOL COBA LAGI / LANJUTKAN
-                        if (answered)
+                        /// TOMBOL LANJUTKAN / COBA LAGI
+                        if (answered) ...[
+                          SizedBox(height: height * 0.005),
                           SizedBox(
                             width: double.infinity,
-                            height: 46,
+                            height: (height * 0.055).clamp(40.0, 46.0),
                             child: ElevatedButton(
                               onPressed: isCorrect
                                   ? continueToPause
                                   : retryAnswer,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    const Color(0xff0872C5),
+                                backgroundColor: const Color(0xff0872C5),
                                 foregroundColor: Colors.white,
                                 elevation: 0,
+                                padding: EdgeInsets.zero,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),
                                 ),
@@ -395,6 +422,7 @@ class _IntermediateQuiz1ScreenState
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),

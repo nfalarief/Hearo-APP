@@ -106,8 +106,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/kuis/{id}', [KuisController::class, 'destroy']);
 
     // --- Latihan Validasi SPOK ---
-    Route::post('/spok/refine', [ValidasiSpokController::class, 'refine']);
-    Route::post('/validasi-spok', [ValidasiSpokController::class, 'store']);
+    Route::post('/spok/refine', [ValidasiSpokController::class, 'refine'])->middleware('throttle:20,1');
+    Route::post('/validasi-spok', [ValidasiSpokController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/validasi-spok/riwayat', [ValidasiSpokController::class, 'riwayat']);
 
     // --- Riwayat Belajar (hasil kuis) ---

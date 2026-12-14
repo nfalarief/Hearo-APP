@@ -454,6 +454,30 @@ class ApiService {
     }
   }
 
+  /// Hapus quick phrase kustom milik user
+  static Future<ApiResult> deleteQuickPhrase(String phraseId) async {
+    try {
+      final response = await _authorizedRequest(
+        (headers) => http.delete(
+          Uri.parse(
+            '$baseUrl/voice/quick-phrases?id=${Uri.encodeQueryComponent(phraseId)}',
+          ),
+          headers: headers,
+        ),
+      );
+
+      final body = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResult.success(body['data']);
+      }
+
+      return ApiResult.error(body['message'] ?? 'Gagal menghapus frasa');
+    } catch (e) {
+      return ApiResult.error('Tidak dapat terhubung ke server.');
+    }
+  }
+
   // ============================================================
   // GAMES ENDPOINTS
   // ============================================================

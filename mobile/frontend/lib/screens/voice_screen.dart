@@ -4,6 +4,19 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'voice_panduan_screen.dart';
 import '../services/api_service.dart';
+import '../services/voice_settings_service.dart';
+
+class _QuickPhraseItem {
+  final String id;
+  final String text;
+  final bool isCustom;
+
+  const _QuickPhraseItem({
+    required this.id,
+    required this.text,
+    required this.isCustom,
+  });
+}
 
 class VoiceScreen extends StatefulWidget {
   const VoiceScreen({super.key});
@@ -20,6 +33,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
   final FlutterTts _flutterTts = FlutterTts();
   bool _isSpeaking = false;
   bool _ttsInitialized = false;
+  VoiceSettings _voiceSettings = const VoiceSettings();
 
   // SPEECH TO TEXT (REKAM SUARA -> KATA)
   final SpeechToText _speechToText = SpeechToText();
@@ -30,28 +44,47 @@ class _VoiceScreenState extends State<VoiceScreen> {
   String _statusText = "Ketuk mikrofon untuk merekam suara";
 
   // QUICK PHRASES dari API
-  List<String> _quickPhrases = [];
+  static const List<_QuickPhraseItem> _defaultQuickPhrases = [
+    _QuickPhraseItem(id: '', text: 'Terimakasih', isCustom: false),
+    _QuickPhraseItem(id: '', text: 'Sama-sama', isCustom: false),
+    _QuickPhraseItem(id: '', text: 'Ok', isCustom: false),
+    _QuickPhraseItem(id: '', text: 'Sampai nanti', isCustom: false),
+    _QuickPhraseItem(id: '', text: 'Saya', isCustom: false),
+    _QuickPhraseItem(id: '', text: 'Kamu', isCustom: false),
+  ];
+
+  List<_QuickPhraseItem> _quickPhrases = [];
   bool _loadingPhrases = false;
+  bool _deletingPhrase = false;
 
   @override
   void initState() {
     super.initState();
+    VoiceSettingsService.notifier.addListener(_onVoiceSettingsChanged);
     _initTts();
     _loadQuickPhrases();
+  }
+
+  void _onVoiceSettingsChanged() {
+    if (!mounted) return;
+    final updated = VoiceSettingsService.notifier.value;
+    setState(() {
+      _voiceSettings = updated;
+    });
+    if (!updated.listenMode && _isSpeaking) {
+      _flutterTts.stop();
+    }
   }
 
   Future<void> _initTts() async {
     try {
       await _flutterTts.awaitSpeakCompletion(true);
-      final isIdAvailable = await _flutterTts.isLanguageAvailable("id-ID");
-      if (isIdAvailable == true || isIdAvailable == 1) {
-        await _flutterTts.setLanguage("id-ID");
-      } else {
-        await _flutterTts.setLanguage("en-US");
+      final settings = await VoiceSettingsService.applyToTts(_flutterTts);
+      if (mounted) {
+        setState(() {
+          _voiceSettings = settings;
+        });
       }
-      await _flutterTts.setSpeechRate(0.5);
-      await _flutterTts.setVolume(1.0);
-      await _flutterTts.setPitch(1.0);
 
       _flutterTts.setStartHandler(() {
         if (!mounted) return;
@@ -104,15 +137,20 @@ class _VoiceScreenState extends State<VoiceScreen> {
         if (result.success && result.data != null) {
           final list = result.data as List<dynamic>;
           _quickPhrases = list
-              .map((e) => (e['phraseText'] ?? e['phrase'] ?? '').toString())
-              .where((s) => s.isNotEmpty)
+              .map((e) {
+                final text = (e['phraseText'] ?? e['phrase'] ?? '').toString();
+                final id = (e['id'] ?? '').toString();
+                final isCustom = e['userId'] != null && id.isNotEmpty;
+                return _QuickPhraseItem(id: id, text: text, isCustom: isCustom);
+              })
+              .where((item) => item.text.isNotEmpty)
               .toList();
           if (_quickPhrases.isEmpty) {
-            _quickPhrases = ['Terimakasih', 'Sama-sama', 'Ok', 'Sampai nanti', 'Saya', 'Kamu'];
+            _quickPhrases = List<_QuickPhraseItem>.from(_defaultQuickPhrases);
           }
         } else {
           // Fallback ke data statis jika API gagal
-          _quickPhrases = ['Terimakasih', 'Sama-sama', 'Ok', 'Sampai nanti', 'Saya', 'Kamu'];
+          _quickPhrases = List<_QuickPhraseItem>.from(_defaultQuickPhrases);
         }
       });
     }
@@ -287,10 +325,33 @@ class _VoiceScreenState extends State<VoiceScreen> {
       await _initTts();
     }
 
+    final settings = await VoiceSettingsService.applyToTts(_flutterTts);
     if (!mounted) return;
+
+    setState(() {
+      _voiceSettings = settings;
+    });
+
+    if (!settings.listenMode) {
+      setState(() {
+        _isSpeaking = false;
+        _statusText = "Listen Mode nonaktif (tidak ada suara)";
+      });
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Listen Mode sedang nonaktif sehingga tidak ada suara. Aktifkan di menu Account.',
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isSpeaking = true;
-      _statusText = 'Menyuarakan: "$text"';
+      _statusText =
+          'Menyuarakan (${settings.selectedVoice.label}): "$text"';
     });
 
     try {
@@ -329,6 +390,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
 
   @override
   void dispose() {
+    VoiceSettingsService.notifier.removeListener(_onVoiceSettingsChanged);
     _speechToText.cancel();
     _flutterTts.stop();
     _replyController.dispose();
@@ -595,7 +657,22 @@ Align(
                                 ),
                               ),
 
-                              const SizedBox(height: 15),
+                              const SizedBox(height: 6),
+
+                              Text(
+                                _voiceSettings.listenMode
+                                    ? 'Suara aktif: ${_voiceSettings.selectedVoice.label}'
+                                    : 'Listen Mode nonaktif (tidak ada suara)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: _voiceSettings.listenMode
+                                      ? const Color(0xFF007EDA)
+                                      : const Color(0xFFC62828),
+                                ),
+                              ),
+
+                              const SizedBox(height: 12),
 
                               // KOLOM BALASAN
                               TextField(
@@ -771,15 +848,67 @@ Align(
     );
   }
 
+  Future<void> _confirmDeletePhrase(_QuickPhraseItem item) async {
+    if (!item.isCustom || item.id.isEmpty || _deletingPhrase) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Frasa'),
+        content: Text('Hapus frasa "${item.text}" dari daftar cepat?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingPhrase = true);
+    final result = await ApiService.deleteQuickPhrase(item.id);
+    if (!mounted) return;
+
+    setState(() {
+      _deletingPhrase = false;
+      if (result.success) {
+        _quickPhrases.removeWhere((p) => p.id == item.id);
+      }
+    });
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.success
+              ? 'Frasa "${item.text}" berhasil dihapus.'
+              : (result.errorMessage ?? 'Gagal menghapus frasa.'),
+        ),
+      ),
+    );
+  }
+
   // CHIP FRASE CEPAT
-  Widget _buildChip(String text) {
+  Widget _buildChip(_QuickPhraseItem item) {
     return InkWell(
-      onTap: () => _selectPhrase(text),
+      onTap: () => _selectPhrase(item.text),
+      onLongPress: item.isCustom ? () => _confirmDeletePhrase(item) : null,
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 10,
+        padding: EdgeInsets.only(
+          left: 16,
+          right: item.isCustom ? 10 : 16,
+          top: 10,
+          bottom: 10,
         ),
         decoration: BoxDecoration(
           color: Colors.grey.shade200,
@@ -791,11 +920,38 @@ Align(
             ),
           ],
         ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontWeight: FontWeight.w500,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                item.text,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            if (item.isCustom) ...[
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: () => _confirmDeletePhrase(item),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: Colors.black12,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: Colors.black54,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

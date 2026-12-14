@@ -1,9 +1,13 @@
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 import 'add_gesture_screen.dart';
 import 'gesture_label_screen.dart';
 
-class GestureDetailScreen extends StatelessWidget {
+class GestureDetailScreen extends StatefulWidget {
   final String gestureName;
   final String videoPath;
 
@@ -13,13 +17,82 @@ class GestureDetailScreen extends StatelessWidget {
     required this.videoPath,
   });
 
+  @override
+  State<GestureDetailScreen> createState() =>
+      _GestureDetailScreenState();
+}
+
+class _GestureDetailScreenState extends State<GestureDetailScreen> {
+  VideoPlayerController? _videoController;
+
+  bool _isVideoReady = false;
+  String? _videoError;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeVideo();
+  }
+
+  // MEMUAT VIDEO
+  Future<void> _initializeVideo() async {
+    try {
+      final file = File(widget.videoPath);
+
+      if (!await file.exists()) {
+        throw Exception('Video tidak ditemukan');
+      }
+
+      final controller = VideoPlayerController.file(file);
+      _videoController = controller;
+
+      await controller.initialize();
+      await controller.setLooping(true);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isVideoReady = true;
+      });
+    } catch (e) {
+      debugPrint('Video detail error: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _videoError = 'Tidak dapat memuat video gerakan';
+      });
+    }
+  }
+
+  // PUTAR / JEDA VIDEO
+  Future<void> _toggleVideo() async {
+    final controller = _videoController;
+
+    if (!_isVideoReady ||
+        controller == null ||
+        !controller.value.isInitialized) {
+      return;
+    }
+
+    if (controller.value.isPlaying) {
+      await controller.pause();
+    } else {
+      await controller.play();
+    }
+
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _editName(BuildContext context) {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (context) => GestureLabelScreen(
-          videoPath: videoPath,
-          initialGestureName: gestureName,
+          videoPath: widget.videoPath,
+          initialGestureName: widget.gestureName,
         ),
       ),
     );
@@ -36,8 +109,15 @@ class GestureDetailScreen extends StatelessWidget {
   }
 
   @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final String videoFileName = videoPath.split('/').last;
+    final String videoFileName =
+        widget.videoPath.split('/').last;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0076CC),
@@ -87,7 +167,7 @@ class GestureDetailScreen extends StatelessWidget {
 
                     // NAMA GERAKAN
                     Text(
-                      gestureName,
+                      widget.gestureName,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 22,
@@ -102,49 +182,7 @@ class GestureDetailScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                       child: AspectRatio(
                         aspectRatio: 1,
-                        child: Container(
-                          width: double.infinity,
-                          color: const Color(0xFFF4F6FA),
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 70,
-                                height: 70,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFE1F0FF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.video_camera_back_outlined,
-                                  color: Color(0xFF0076CC),
-                                  size: 40,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              const Text(
-                                'Preview gerakan',
-                                style: TextStyle(
-                                  color: Color(0xFF162B45),
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                videoFileName,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        child: _buildVideoPreview(videoFileName),
                       ),
                     ),
 
@@ -254,6 +292,72 @@ class GestureDetailScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // PREVIEW VIDEO
+  Widget _buildVideoPreview(String videoFileName) {
+    if (_videoError != null) {
+      return Container(
+        color: Colors.black,
+        alignment: Alignment.center,
+        child: Text(
+          _videoError!,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+
+    final controller = _videoController;
+
+    if (!_isVideoReady ||
+        controller == null ||
+        !controller.value.isInitialized) {
+      return Container(
+        color: const Color(0xFFF4F6FA),
+        alignment: Alignment.center,
+        child: const CircularProgressIndicator(
+          color: Color(0xFF0076CC),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTap: _toggleVideo,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: controller.value.size.width,
+                height: controller.value.size.height,
+                child: VideoPlayer(controller),
+              ),
+            ),
+          ),
+
+          if (!controller.value.isPlaying)
+            Container(
+              width: 54,
+              height: 54,
+              decoration: const BoxDecoration(
+                color: Colors.black45,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.play_arrow,
+                color: Colors.white,
+                size: 36,
+              ),
+            ),
+        ],
       ),
     );
   }
