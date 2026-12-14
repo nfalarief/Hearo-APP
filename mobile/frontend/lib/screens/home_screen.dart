@@ -469,7 +469,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             item["desc"]!,
                             textAlign: TextAlign.left,
                             style: TextStyle(
-                              color: Colors.black,
+                              color: const Color.fromARGB(186, 0, 0, 0),
                               fontSize: (cardWidth * 0.047)
                                   .clamp(11.0, 14.0),
                               height: 1.5,
@@ -485,22 +485,22 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           // GAMBAR MENU
-AnimatedPositioned(
-  duration: const Duration(milliseconds: 300),
-  curve: Curves.easeInOut,
-  top: active
-    ? cardHeight * 0.01
-    : cardHeight * 0.09,
-  child: AnimatedScale(
-    duration: const Duration(milliseconds: 300),
-    scale: active ? 1.08 : 0.92,
-    child: Image.asset(
-      item["image"]!,
-      width: imageWidth,
-      fit: BoxFit.contain,
-    ),
-  ),
-),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            top: active
+              ? cardHeight * 0.06
+              : cardHeight * 0.014,
+            child: AnimatedScale(
+              duration: const Duration(milliseconds: 300),
+              scale: active ? 1.08 : 0.92,
+              child: Image.asset(
+                item["image"]!,
+                width: imageWidth,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
 
           // TOMBOL BUKA
           Positioned(

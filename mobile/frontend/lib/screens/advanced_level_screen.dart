@@ -62,41 +62,41 @@ class _AdvancedLevelScreenState extends State<AdvancedLevelScreen> {
         child: Column(
           children: [
            // HEADER
-Padding(
-  padding: const EdgeInsets.symmetric(
-    horizontal: 20,
-    vertical: 20,
-  ),
-  child: SizedBox(
-    height: 64,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: InkWell(
-            onTap: () => Navigator.pop(context),
-            child: const Icon(
-              Icons.arrow_back,
-              color: Colors.white,
-              size: 32,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 20,
+              ),
+              child: SizedBox(
+                height: 64,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        onTap: () => Navigator.pop(context),
+                        child: const Icon(
+                          Icons.arrow_back,
+                          color: Colors.white,
+                          size: 32,
+                        ),
+                      ),
+                    ),
+                    const Center(
+                      child: Text(
+                        'Advanced',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 27,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-        const Center(
-          child: Text(
-            'Advanced',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
-    ),
-  ),
-),
             Expanded(
               child: Container(
                 width: double.infinity,
@@ -104,7 +104,7 @@ Padding(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: const Color(0xff102A43),
-                  borderRadius: BorderRadius.circular(28),
+ borderRadius: BorderRadius.circular(48),
                 ),
                 child: isLoading
                     ? const Center(
