@@ -2,12 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 
+import 'package:hearo_app/screens/about_application_screen.dart';
 import 'package:hearo_app/screens/login_screen.dart';
 import 'package:hearo_app/screens/data_diri_screen.dart';
 import 'package:hearo_app/screens/syarat_screen.dart';
+import 'package:hearo_app/screens/change_password_screen.dart';
+
 import 'package:hearo_app/services/api_service.dart';
 import 'package:hearo_app/services/voice_settings_service.dart';
-import 'package:hearo_app/screens/change_password_screen.dart';
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -37,7 +39,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
 
   Future<void> _loadVoiceSettings() async {
     final settings = await VoiceSettingsService.load();
+
     if (!mounted) return;
+
     setState(() {
       isListenMode = settings.listenMode;
       selectedVoice = settings.selectedVoice;
@@ -48,6 +52,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     setState(() {
       isListenMode = val;
     });
+
     await VoiceSettingsService.setListenMode(val);
   }
 
@@ -55,7 +60,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
     if (!isListenMode) return;
 
     if (!val) {
-      // Minimal 1 suara AI harus tetap aktif selama Listen Mode menyala.
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -71,6 +75,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     setState(() {
       selectedVoice = voice;
     });
+
     await VoiceSettingsService.setSelectedVoice(voice);
   }
 
@@ -83,7 +88,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
     if (result.success && result.data != null) {
       setState(() {
         userData = {
-          'name': result.data['fullName'] ?? result.data['username'] ?? 'Hearo User',
+          'name': result.data['fullName'] ??
+              result.data['username'] ??
+              'Hearo User',
           'email': result.data['email'] ?? '',
         };
       });
@@ -92,17 +99,17 @@ class _HomeDrawerState extends State<HomeDrawer> {
 
   // MEMBUKA HALAMAN DATA DIRI
   Future<void> _openProfile() async {
-  await Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const DataDiriScreen(),
-    ),
-  );
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const DataDiriScreen(),
+      ),
+    );
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  _loadUser();
-}
+    _loadUser();
+  }
 
   // MEMBUKA HALAMAN SYARAT DAN KETENTUAN
   void _openSyarat() {
@@ -110,6 +117,16 @@ class _HomeDrawerState extends State<HomeDrawer> {
       context,
       MaterialPageRoute(
         builder: (context) => const SyaratScreen(),
+      ),
+    );
+  }
+
+  // MEMBUKA HALAMAN TENTANG APLIKASI
+  void _openAboutApplication() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AboutApplicationScreen(),
       ),
     );
   }
@@ -195,7 +212,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // TOMBOL KEMBALI
                     Align(
                       alignment: Alignment.centerLeft,
                       child: InkWell(
@@ -211,7 +227,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
                         ),
                       ),
                     ),
-
                     const Text(
                       "Account",
                       style: TextStyle(
@@ -261,7 +276,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                 ),
                               ),
                             ),
-
                             Positioned(
                               right: 0,
                               bottom: 0,
@@ -285,9 +299,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 10),
-
                         Text(
                           userData?['name'] ?? 'Hearo User',
                           textAlign: TextAlign.center,
@@ -297,9 +309,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-
                         const SizedBox(height: 3),
-
                         Text(
                           userData?['email'] ?? 'email@example.com',
                           textAlign: TextAlign.center,
@@ -336,16 +346,16 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           value: isListenMode,
                           onChanged: _toggleListenMode,
                         ),
-
                         _buildToggleCard(
                           title: "Boy's Voice",
                           subtitle: "AI Voice",
                           icon: Icons.graphic_eq,
-                          value: isListenMode && selectedVoice == AiVoiceType.boy,
+                          value: isListenMode &&
+                              selectedVoice == AiVoiceType.boy,
                           enabled: isListenMode,
-                          onChanged: (val) => _selectVoice(AiVoiceType.boy, val),
+                          onChanged: (val) =>
+                              _selectVoice(AiVoiceType.boy, val),
                         ),
-
                         _buildToggleCard(
                           title: "Adult Male Voice",
                           subtitle: "AI Voice",
@@ -356,16 +366,16 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           onChanged: (val) =>
                               _selectVoice(AiVoiceType.adultMale, val),
                         ),
-
                         _buildToggleCard(
                           title: "Girl's Voice",
                           subtitle: "AI Voice",
                           icon: Icons.graphic_eq,
-                          value: isListenMode && selectedVoice == AiVoiceType.girl,
+                          value: isListenMode &&
+                              selectedVoice == AiVoiceType.girl,
                           enabled: isListenMode,
-                          onChanged: (val) => _selectVoice(AiVoiceType.girl, val),
+                          onChanged: (val) =>
+                              _selectVoice(AiVoiceType.girl, val),
                         ),
-
                         _buildToggleCard(
                           title: "Adult Female Voice",
                           subtitle: "AI Voice",
@@ -386,7 +396,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
 
                     _buildMenuCard(
                       children: [
-                        // ATUR KATA SANDI
                         _buildMenuItem(
                           icon: Icons.lock_outline,
                           title: "Atur Kata Sandi",
@@ -394,15 +403,13 @@ class _HomeDrawerState extends State<HomeDrawer> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const ChangePasswordScreen(),
+                                builder: (context) =>
+                                    const ChangePasswordScreen(),
                               ),
                             );
                           },
                         ),
-
                         _buildMenuDivider(),
-
-                        // PRIVASI & KEAMANAN
                         _buildMenuItem(
                           icon: Icons.security,
                           title: "Privasi & Keamanan",
@@ -427,19 +434,13 @@ class _HomeDrawerState extends State<HomeDrawer> {
                             _showUnavailable("Pusat Bantuan");
                           },
                         ),
-
                         _buildMenuDivider(),
-
                         _buildMenuItem(
                           icon: Icons.info_outline,
                           title: "Tentang Aplikasi",
-                          onTap: () {
-                            _showUnavailable("Tentang Aplikasi");
-                          },
+                          onTap: _openAboutApplication,
                         ),
-
                         _buildMenuDivider(),
-
                         _buildMenuItem(
                           icon: Icons.description_outlined,
                           title: "Syarat & Ketentuan",
@@ -557,9 +558,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 size: 21,
               ),
             ),
-
             const SizedBox(width: 13),
-
             Expanded(
               child: Text(
                 title,
@@ -570,7 +569,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 ),
               ),
             ),
-
             const Icon(
               Icons.chevron_right,
               color: Colors.black54,
@@ -623,9 +621,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 size: 21,
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,9 +634,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                       color: Colors.black87,
                     ),
                   ),
-
                   const SizedBox(height: 2),
-
                   Text(
                     subtitle,
                     style: const TextStyle(
@@ -652,7 +646,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 ],
               ),
             ),
-
             CupertinoSwitch(
               value: value,
               activeTrackColor: const Color(0xFF0D7DE3),

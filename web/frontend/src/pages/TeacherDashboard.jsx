@@ -1384,10 +1384,6 @@ export default function TeacherDashboard({ user, onLogout }) {
                     <h3 className="text-lg font-extrabold text-[#102A43]">
                       Hearo Refine Studio
                     </h3>
-                    <span className="inline-flex items-center gap-1.5 bg-[#EEF4FF] border border-sky-200/80 text-[#007EDA] text-[11px] font-bold px-3 py-1 rounded-full">
-                      <Icon icon="lucide:sparkles" className="w-3 h-3" />
-                      <span>Didukung AI Koreksi SPOK Tunarungu</span>
-                    </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
                     Ubah susunan kata isyarat menjadi kalimat bahasa Indonesia

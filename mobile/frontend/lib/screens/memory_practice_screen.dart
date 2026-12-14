@@ -175,7 +175,7 @@ class MemoryPracticeScreen extends StatelessWidget {
                             ),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 90),
 
                           /// TOMBOL START LEARNING
                           _buildButton(
